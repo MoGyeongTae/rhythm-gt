@@ -53,6 +53,26 @@ function createNoise() {
   return buffer;
 }
 
+const TICK_SEC = 0.045;
+const TICK_GAIN = 0.32;
+
+/** 타격음. 높은 음에서 빠르게 떨어지는 짧은 소리에 첫 순간의 노이즈를 얹는다. */
+export function createTick(sampleRate: number) {
+  const buffer = new AudioBuffer({ length: Math.ceil(TICK_SEC * sampleRate), sampleRate });
+  const data = buffer.getChannelData(0);
+  const noise = createNoise().getChannelData(0);
+  let phase = 0;
+  for (let i = 0; i < data.length; i += 1) {
+    const time = i / sampleRate;
+    phase += (2 * Math.PI * (1500 + 1500 * Math.exp(-time / 0.006))) / sampleRate;
+    const body = Math.sin(phase) * Math.exp(-time / 0.009);
+    const click = noise[i] * Math.exp(-time / 0.0015) * 0.5;
+    const attack = Math.min(1, time / 0.0004);
+    data[i] = TICK_GAIN * attack * (body + click) * (1 - time / TICK_SEC);
+  }
+  return buffer;
+}
+
 type VoiceArgs = {
   ctx: BaseAudioContext;
   noise: AudioBuffer;

@@ -5,6 +5,7 @@ import { EMPTY_STATS, useGameStore } from "../store/gameStore";
 import { useRecordStore } from "../store/recordStore";
 import { useSettingsStore } from "../store/settingsStore";
 import { GameSession, type JudgmentEvent } from "./engine";
+import { LANES } from "./playfield";
 
 const LEAD_IN_SEC = 1.5;
 /** 마지막 판정 이펙트가 보이도록 결과 화면으로 넘어가기 전에 두는 시간 */
@@ -29,7 +30,13 @@ class GameController {
   /** 렌더러가 읽는 최근 판정과 레인별 누름 상태 */
   readonly events: JudgmentEvent[] = [];
   readonly held: boolean[] = [false, false, false, false];
-  readonly pressedAt: number[] = [0, 0, 0, 0];
+  /** 레인별로 마지막에 누르고 뗀 시각(performance.now) */
+  readonly pressedAt: number[] = [-Infinity, -Infinity, -Infinity, -Infinity];
+  readonly releasedAt: number[] = [-Infinity, -Infinity, -Infinity, -Infinity];
+
+  get song() {
+    return this.round?.song ?? null;
+  }
 
   get session() {
     return this.round?.session ?? null;
@@ -106,6 +113,8 @@ class GameController {
     if (screen !== "play" || isPaused || !this.round) return;
     this.held[lane] = true;
     this.pressedAt[lane] = performance.now();
+    // 맞힌 노트가 없는 입력에도 소리를 낸다.
+    if (useSettingsStore.getState().hitSound) this.player.playTick();
 
     const time = this.chartTime;
     const missed = this.round.session.advance(time);
@@ -114,11 +123,13 @@ class GameController {
   }
 
   release(lane: Lane) {
+    if (!this.held[lane]) return;
+    this.releasedAt[lane] = performance.now();
     this.held[lane] = false;
   }
 
   releaseAll() {
-    this.held.fill(false);
+    for (const { lane } of LANES) this.release(lane);
   }
 
   dispose() {
@@ -132,7 +143,8 @@ class GameController {
     this.round = { song, difficulty, buffer, session };
     this.events.length = 0;
     this.releaseAll();
-    this.pressedAt.fill(0);
+    this.pressedAt.fill(-Infinity);
+    this.releasedAt.fill(-Infinity);
     this.player.play(buffer, LEAD_IN_SEC);
     useGameStore.setState({
       screen: "play",

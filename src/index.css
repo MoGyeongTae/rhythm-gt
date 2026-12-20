@@ -155,8 +155,8 @@ dt {
 .settings {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 48px;
-  margin-top: 48px;
+  gap: 24px 48px;
+  margin-top: 32px;
 }
 
 .setting {
@@ -173,6 +173,31 @@ dt {
 
 .setting output {
   font-weight: 700;
+}
+
+.toggle {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.toggle::before {
+  content: "";
+  display: inline-block;
+  width: 28px;
+  height: 14px;
+  margin-right: 10px;
+  border: 1px solid var(--muted);
+  background: linear-gradient(var(--muted), var(--muted)) 2px 50% / 8px 8px no-repeat;
+  vertical-align: -2px;
+}
+
+.toggle[aria-checked="true"] {
+  color: var(--text);
+}
+
+.toggle[aria-checked="true"]::before {
+  border-color: var(--accent);
+  background: linear-gradient(var(--accent), var(--accent)) calc(100% - 2px) 50% / 8px 8px no-repeat;
 }
 
 .setting input {
@@ -308,10 +333,14 @@ dt {
 /* 인게임 */
 
 .play {
+  --bg: #080914;
+  --accent: #38e8ff;
+
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
+  background: var(--bg);
 }
 
 .progress {
@@ -425,7 +454,7 @@ dt {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(16, 16, 18, 0.86);
+  background: rgba(8, 9, 20, 0.86);
 }
 
 .pause strong {
@@ -571,7 +600,7 @@ dt {
   }
 
   .settings {
-    gap: 24px;
+    column-gap: 24px;
   }
 
   .rank {
