@@ -1,0 +1,116 @@
+import { useEffect, useRef } from "react";
+import { SONGS } from "../charts/catalog";
+import { JudgmentList } from "../components/JudgmentList";
+import { formatScore, formatTime } from "../format";
+import { controller } from "../game/controller";
+import { LANES, laneFromCode } from "../game/playfield";
+import { formatAccuracy } from "../game/scoring";
+import { Stage } from "../game/Stage";
+import { useGameStore } from "../store/gameStore";
+import { useKeyDown } from "../useKeyDown";
+
+const exit = () => controller.exit();
+const restart = () => controller.restart();
+const togglePause = () => controller.togglePause();
+
+const KEYS = {
+  ...Object.fromEntries(LANES.map(({ code, lane }) => [code, () => controller.press(lane)])),
+  Escape: exit,
+  KeyR: restart,
+  Space: togglePause,
+};
+
+/** 버튼이 포커스를 가져가면 이후 키 입력이 버튼으로 새므로 막는다. */
+const keepFocus = (event: React.MouseEvent) => event.preventDefault();
+
+export function PlayScreen() {
+  const song = SONGS[useGameStore((state) => state.songIndex)];
+  const difficulty = useGameStore((state) => state.difficulty);
+  const isPaused = useGameStore((state) => state.isPaused);
+  const stats = useGameStore((state) => state.stats);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const timeRef = useRef<HTMLSpanElement>(null);
+
+  useKeyDown(KEYS);
+
+  useEffect(() => {
+    const onKeyUp = (event: KeyboardEvent) => {
+      const lane = laneFromCode(event.code);
+      if (lane !== null) controller.release(lane);
+    };
+    const onBlur = () => controller.releaseAll();
+    const onVisibilityChange = () => {
+      if (document.hidden) controller.pause();
+    };
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, []);
+
+  // 매 프레임 바뀌는 값은 React 렌더를 거치지 않고 바로 쓴다.
+  useEffect(() => {
+    let frameId = 0;
+    const update = () => {
+      frameId = requestAnimationFrame(update);
+      const time = Math.min(song.durationSec, Math.max(0, controller.songTime));
+      if (progressRef.current) progressRef.current.style.scale = `${time / song.durationSec} 1`;
+      if (timeRef.current) timeRef.current.textContent = formatTime(time);
+    };
+    update();
+    return () => cancelAnimationFrame(frameId);
+  }, [song]);
+
+  return (
+    <main className="play">
+      <div ref={progressRef} className="progress" />
+
+      <section className="play-side play-info" aria-label="곡 정보">
+        <div>
+          <h1>{song.title}</h1>
+          <p>
+            {difficulty} {song.difficulties[difficulty].level}&emsp;{Math.round(song.bpm)} BPM
+          </p>
+          <p className="play-time">
+            <span ref={timeRef}>0:00</span> / {formatTime(song.durationSec)}
+          </p>
+        </div>
+        <div className="shortcuts" onMouseDown={keepFocus}>
+          <button type="button" onClick={exit}>
+            <kbd>ESC</kbd> 곡 선택
+          </button>
+          <button type="button" onClick={restart}>
+            <kbd>R</kbd> 재시작
+          </button>
+          <button type="button" onClick={togglePause}>
+            <kbd>Space</kbd> {isPaused ? "계속하기" : "일시정지"}
+          </button>
+        </div>
+      </section>
+
+      <div className="play-stage">
+        <Stage />
+        {isPaused && (
+          <div className="pause" role="status">
+            <strong>일시정지</strong>
+            <span>Space를 누르면 이어서 재생합니다</span>
+          </div>
+        )}
+      </div>
+
+      <section className="play-side play-score" aria-label="점수">
+        <div>
+          <p className="label">Score</p>
+          <p className="score">{formatScore(stats.score)}</p>
+          <p className="label">정확도</p>
+          <p className="accuracy">{formatAccuracy(stats.accuracy)}%</p>
+        </div>
+        <JudgmentList counts={stats.counts} />
+      </section>
+    </main>
+  );
+}

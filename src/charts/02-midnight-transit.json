@@ -1,0 +1,192 @@
+{
+  "id": "midnight-transit",
+  "title": "Midnight Transit",
+  "artist": "rhythm-gt",
+  "bpm": 136,
+  "durationSec": 33.5,
+  "jacket": "horizon",
+  "audio": {
+    "type": "synth",
+    "score": {
+      "stepsPerBeat": 4,
+      "stepsPerBar": 16,
+      "tracks": [
+        {
+          "voice": "kick",
+          "gain": 0.95,
+          "patterns": {
+            "main": "x . . . x . . . x . . . x . . .",
+            "hit": "x . . . . . . . . . . . . . . ."
+          },
+          "sequence": ["main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "hit"]
+        },
+        {
+          "voice": "snare",
+          "gain": 0.5,
+          "patterns": {
+            "main": ". . . . x . . . . . . . x . . .",
+            "fill": ". . . . x . . . . . x . x x x x"
+          },
+          "sequence": ["", "fill", "main", "main", "main", "fill", "main", "main", "main", "fill", "main", "main", "main", "fill", "main", "main", "main", "fill", ""]
+        },
+        {
+          "voice": "hat",
+          "gain": 0.22,
+          "patterns": {
+            "main": "x . x x x . x x x . x x x . x x",
+            "soft": ". . x . . . x . . . x . . . x ."
+          },
+          "sequence": ["soft", "soft", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", "main", ""]
+        },
+        {
+          "voice": "openhat",
+          "gain": 0.16,
+          "patterns": {
+            "main": ". . x . . . x . . . x . . . x ."
+          },
+          "sequence": ["", "", "", "", "", "", "", "", "", "", "main", "main", "main", "main", "main", "main", "main", "main", ""]
+        },
+        {
+          "voice": "bass",
+          "gain": 0.5,
+          "patterns": {
+            "Am": "A1 . A1 A1 . A1 A2 . A1 . A1 A1 . A2 A1 .",
+            "F": "F1 . F1 F1 . F1 F2 . F1 . F1 F1 . F2 F1 .",
+            "C": "C2 . C2 C2 . C2 C3 . C2 . C2 C2 . C3 C2 .",
+            "G": "G1 . G1 G1 . G1 G2 . G1 . G1 G1 . G2 G1 .",
+            "end": "A1 - - - - - - - . . . . . . . ."
+          },
+          "sequence": ["Am", "F", "Am", "F", "C", "G", "Am", "F", "C", "G", "Am", "F", "C", "G", "Am", "F", "C", "G", "end"]
+        },
+        {
+          "voice": "pad",
+          "gain": 0.3,
+          "patterns": {
+            "Am": "A3+C4+E4 - - - - - - - - - - - - - - -",
+            "F": "A3+C4+F4 - - - - - - - - - - - - - - -",
+            "C": "G3+C4+E4 - - - - - - - - - - - - - - -",
+            "G": "G3+B3+D4 - - - - - - - - - - - - - - -",
+            "end": "A3+C4+E4 - - - - - - - . . . . . . . ."
+          },
+          "sequence": ["Am", "F", "Am", "F", "C", "G", "Am", "F", "C", "G", "Am", "F", "C", "G", "Am", "F", "C", "G", "end"]
+        },
+        {
+          "voice": "pluck",
+          "gain": 0.3,
+          "patterns": {
+            "up": "A4 . C5 . E5 . A5 . E5 . C5 . A4 . C5 .",
+            "down": "A5 . F5 . C5 . A4 . C5 . F5 . A5 . F5 ."
+          },
+          "sequence": ["up", "down"]
+        },
+        {
+          "voice": "lead",
+          "gain": 0.4,
+          "patterns": {
+            "a1": "A4 - - C5 - - E5 - D5 - C5 - A4 - - .",
+            "a2": "A4 - - C5 - - F5 - E5 - C5 - A4 - - .",
+            "a3": "G4 - - C5 - - E5 - G5 - E5 - C5 - D5 -",
+            "a4": "B4 - - D5 - - G5 - F5 - D5 - B4 - G4 -",
+            "b1": "E5 - E5 . A5 - G5 - E5 - D5 - E5 - - .",
+            "b2": "C5 - C5 . F5 - E5 - C5 - A4 - C5 - - .",
+            "b3": "E5 - G5 - C6 - G5 - E5 G5 E5 D5 C5 - D5 -",
+            "b4": "D5 - G5 - B5 - G5 - D5 E5 D5 B4 G4 - B4 -",
+            "end": "A4+E5+A5 - - - - - - - . . . . . . . ."
+          },
+          "sequence": ["", "", "a1", "a2", "a3", "a4", "a1", "a2", "a3", "a4", "b1", "b2", "b3", "b4", "b1", "b2", "b3", "b4", "end"]
+        }
+      ]
+    }
+  },
+  "difficulties": {
+    "NORMAL": {
+      "level": 4,
+      "notes": [
+        { "time": 0, "lane": 0 }, { "time": 0.441176, "lane": 1 }, { "time": 0.882353, "lane": 2 }, { "time": 1.323529, "lane": 3 },
+        { "time": 1.764706, "lane": 3 }, { "time": 2.205882, "lane": 2 }, { "time": 2.647059, "lane": 1 }, { "time": 3.088235, "lane": 0 },
+        { "time": 3.529412, "lane": 0 }, { "time": 3.860294, "lane": 1 }, { "time": 4.191176, "lane": 2 }, { "time": 4.411765, "lane": 3 },
+        { "time": 4.852941, "lane": 1 }, { "time": 5.294118, "lane": 0 }, { "time": 5.625, "lane": 1 }, { "time": 5.955882, "lane": 3 },
+        { "time": 6.176471, "lane": 2 }, { "time": 6.617647, "lane": 0 }, { "time": 7.058824, "lane": 0 }, { "time": 7.389706, "lane": 1 },
+        { "time": 7.720588, "lane": 2 }, { "time": 7.941176, "lane": 3 }, { "time": 8.382353, "lane": 1 }, { "time": 8.602941, "lane": 2 },
+        { "time": 8.823529, "lane": 1 }, { "time": 9.154412, "lane": 2 }, { "time": 9.485294, "lane": 3 }, { "time": 9.705882, "lane": 2 },
+        { "time": 10.147059, "lane": 1 }, { "time": 10.367647, "lane": 0 }, { "time": 10.588235, "lane": 0 }, { "time": 10.919118, "lane": 1 },
+        { "time": 11.25, "lane": 2 }, { "time": 11.470588, "lane": 3 }, { "time": 11.911765, "lane": 1 }, { "time": 12.352941, "lane": 0 },
+        { "time": 12.683824, "lane": 1 }, { "time": 13.014706, "lane": 3 }, { "time": 13.235294, "lane": 2 }, { "time": 13.676471, "lane": 0 },
+        { "time": 14.117647, "lane": 0 }, { "time": 14.448529, "lane": 1 }, { "time": 14.779412, "lane": 2 }, { "time": 15, "lane": 3 },
+        { "time": 15.441176, "lane": 1 }, { "time": 15.661765, "lane": 2 }, { "time": 15.882353, "lane": 1 }, { "time": 16.213235, "lane": 2 },
+        { "time": 16.544118, "lane": 3 }, { "time": 16.764706, "lane": 2 }, { "time": 17.205882, "lane": 1 }, { "time": 17.426471, "lane": 0 },
+        { "time": 17.647059, "lane": 2 }, { "time": 18.088235, "lane": 3 }, { "time": 18.308824, "lane": 2 }, { "time": 18.529412, "lane": 1 },
+        { "time": 18.970588, "lane": 2 }, { "time": 19.411765, "lane": 1 }, { "time": 19.852941, "lane": 3 }, { "time": 20.073529, "lane": 2 },
+        { "time": 20.294118, "lane": 1 }, { "time": 20.735294, "lane": 0 }, { "time": 21.176471, "lane": 1 }, { "time": 21.397059, "lane": 2 },
+        { "time": 21.617647, "lane": 3 }, { "time": 22.058824, "lane": 1 }, { "time": 22.5, "lane": 0 }, { "time": 22.720588, "lane": 1 },
+        { "time": 22.941176, "lane": 1 }, { "time": 23.161765, "lane": 2 }, { "time": 23.382353, "lane": 3 }, { "time": 23.823529, "lane": 2 },
+        { "time": 24.264706, "lane": 0 }, { "time": 24.485294, "lane": 1 }, { "time": 24.705882, "lane": 2 }, { "time": 25.147059, "lane": 3 },
+        { "time": 25.367647, "lane": 2 }, { "time": 25.588235, "lane": 1 }, { "time": 26.029412, "lane": 2 }, { "time": 26.470588, "lane": 1 },
+        { "time": 26.911765, "lane": 3 }, { "time": 27.132353, "lane": 2 }, { "time": 27.352941, "lane": 1 }, { "time": 27.794118, "lane": 0 },
+        { "time": 28.235294, "lane": 1 }, { "time": 28.455882, "lane": 2 }, { "time": 28.676471, "lane": 3 }, { "time": 29.117647, "lane": 1 },
+        { "time": 29.558824, "lane": 0 }, { "time": 29.779412, "lane": 1 }, { "time": 30, "lane": 1 }, { "time": 30.220588, "lane": 2 },
+        { "time": 30.441176, "lane": 3 }, { "time": 30.882353, "lane": 2 }, { "time": 31.323529, "lane": 0 }, { "time": 31.544118, "lane": 1 },
+        { "time": 31.764706, "lane": 0 }, { "time": 31.764706, "lane": 3 }
+      ]
+    },
+    "HARD": {
+      "level": 8,
+      "notes": [
+        { "time": 0, "lane": 0 }, { "time": 0.220588, "lane": 1 }, { "time": 0.441176, "lane": 2 }, { "time": 0.661765, "lane": 3 },
+        { "time": 0.882353, "lane": 2 }, { "time": 1.102941, "lane": 1 }, { "time": 1.323529, "lane": 0 }, { "time": 1.544118, "lane": 1 },
+        { "time": 1.764706, "lane": 3 }, { "time": 1.985294, "lane": 2 }, { "time": 2.205882, "lane": 1 }, { "time": 2.426471, "lane": 0 },
+        { "time": 2.647059, "lane": 1 }, { "time": 2.867647, "lane": 2 }, { "time": 3.088235, "lane": 3 }, { "time": 3.308824, "lane": 2 },
+        { "time": 3.529412, "lane": 0 }, { "time": 3.529412, "lane": 3 }, { "time": 3.75, "lane": 1 }, { "time": 3.860294, "lane": 2 },
+        { "time": 4.080882, "lane": 0 }, { "time": 4.191176, "lane": 3 }, { "time": 4.411765, "lane": 2 }, { "time": 4.632353, "lane": 1 },
+        { "time": 4.742647, "lane": 0 }, { "time": 4.852941, "lane": 2 }, { "time": 4.852941, "lane": 3 }, { "time": 5.073529, "lane": 1 },
+        { "time": 5.294118, "lane": 0 }, { "time": 5.294118, "lane": 3 }, { "time": 5.514706, "lane": 2 }, { "time": 5.625, "lane": 1 },
+        { "time": 5.845588, "lane": 3 }, { "time": 5.955882, "lane": 0 }, { "time": 6.176471, "lane": 1 }, { "time": 6.397059, "lane": 2 },
+        { "time": 6.507353, "lane": 3 }, { "time": 6.617647, "lane": 0 }, { "time": 6.617647, "lane": 1 }, { "time": 6.838235, "lane": 2 },
+        { "time": 7.058824, "lane": 0 }, { "time": 7.058824, "lane": 3 }, { "time": 7.279412, "lane": 1 }, { "time": 7.389706, "lane": 2 },
+        { "time": 7.610294, "lane": 0 }, { "time": 7.720588, "lane": 3 }, { "time": 7.941176, "lane": 1 }, { "time": 8.161765, "lane": 2 },
+        { "time": 8.272059, "lane": 3 }, { "time": 8.382353, "lane": 0 }, { "time": 8.382353, "lane": 2 }, { "time": 8.602941, "lane": 3 },
+        { "time": 8.823529, "lane": 0 }, { "time": 8.823529, "lane": 3 }, { "time": 9.044118, "lane": 2 }, { "time": 9.154412, "lane": 1 },
+        { "time": 9.375, "lane": 3 }, { "time": 9.485294, "lane": 0 }, { "time": 9.705882, "lane": 2 }, { "time": 9.926471, "lane": 1 },
+        { "time": 10.036765, "lane": 0 }, { "time": 10.147059, "lane": 1 }, { "time": 10.147059, "lane": 3 }, { "time": 10.367647, "lane": 0 },
+        { "time": 10.588235, "lane": 0 }, { "time": 10.588235, "lane": 3 }, { "time": 10.808824, "lane": 1 }, { "time": 10.919118, "lane": 2 },
+        { "time": 11.139706, "lane": 0 }, { "time": 11.25, "lane": 3 }, { "time": 11.470588, "lane": 2 }, { "time": 11.691176, "lane": 1 },
+        { "time": 11.801471, "lane": 0 }, { "time": 11.911765, "lane": 2 }, { "time": 11.911765, "lane": 3 }, { "time": 12.132353, "lane": 1 },
+        { "time": 12.352941, "lane": 0 }, { "time": 12.352941, "lane": 3 }, { "time": 12.573529, "lane": 2 }, { "time": 12.683824, "lane": 1 },
+        { "time": 12.904412, "lane": 3 }, { "time": 13.014706, "lane": 0 }, { "time": 13.235294, "lane": 1 }, { "time": 13.455882, "lane": 2 },
+        { "time": 13.566176, "lane": 3 }, { "time": 13.676471, "lane": 0 }, { "time": 13.676471, "lane": 1 }, { "time": 13.897059, "lane": 2 },
+        { "time": 14.117647, "lane": 0 }, { "time": 14.117647, "lane": 3 }, { "time": 14.338235, "lane": 1 }, { "time": 14.448529, "lane": 2 },
+        { "time": 14.669118, "lane": 0 }, { "time": 14.779412, "lane": 3 }, { "time": 15, "lane": 1 }, { "time": 15.220588, "lane": 2 },
+        { "time": 15.330882, "lane": 3 }, { "time": 15.441176, "lane": 0 }, { "time": 15.441176, "lane": 2 }, { "time": 15.661765, "lane": 3 },
+        { "time": 15.882353, "lane": 0 }, { "time": 15.882353, "lane": 3 }, { "time": 16.102941, "lane": 2 }, { "time": 16.213235, "lane": 1 },
+        { "time": 16.433824, "lane": 3 }, { "time": 16.544118, "lane": 0 }, { "time": 16.764706, "lane": 2 }, { "time": 16.985294, "lane": 1 },
+        { "time": 17.095588, "lane": 0 }, { "time": 17.205882, "lane": 1 }, { "time": 17.205882, "lane": 3 }, { "time": 17.426471, "lane": 0 },
+        { "time": 17.647059, "lane": 0 }, { "time": 17.647059, "lane": 3 }, { "time": 17.867647, "lane": 1 }, { "time": 18.088235, "lane": 2 },
+        { "time": 18.088235, "lane": 3 }, { "time": 18.308824, "lane": 1 }, { "time": 18.529412, "lane": 0 }, { "time": 18.75, "lane": 2 },
+        { "time": 18.860294, "lane": 3 }, { "time": 18.970588, "lane": 0 }, { "time": 18.970588, "lane": 1 }, { "time": 19.191176, "lane": 3 },
+        { "time": 19.411765, "lane": 0 }, { "time": 19.411765, "lane": 3 }, { "time": 19.632353, "lane": 2 }, { "time": 19.852941, "lane": 0 },
+        { "time": 19.852941, "lane": 1 }, { "time": 20.073529, "lane": 2 }, { "time": 20.294118, "lane": 3 }, { "time": 20.514706, "lane": 1 },
+        { "time": 20.625, "lane": 0 }, { "time": 20.735294, "lane": 2 }, { "time": 20.735294, "lane": 3 }, { "time": 20.955882, "lane": 0 },
+        { "time": 21.176471, "lane": 0 }, { "time": 21.176471, "lane": 3 }, { "time": 21.397059, "lane": 1 }, { "time": 21.617647, "lane": 2 },
+        { "time": 21.617647, "lane": 3 }, { "time": 21.838235, "lane": 1 }, { "time": 22.058824, "lane": 0 }, { "time": 22.169118, "lane": 1 },
+        { "time": 22.279412, "lane": 2 }, { "time": 22.389706, "lane": 3 }, { "time": 22.5, "lane": 0 }, { "time": 22.5, "lane": 1 },
+        { "time": 22.720588, "lane": 2 }, { "time": 22.941176, "lane": 0 }, { "time": 22.941176, "lane": 3 }, { "time": 23.161765, "lane": 2 },
+        { "time": 23.382353, "lane": 0 }, { "time": 23.382353, "lane": 1 }, { "time": 23.602941, "lane": 2 }, { "time": 23.823529, "lane": 3 },
+        { "time": 23.933824, "lane": 2 }, { "time": 24.044118, "lane": 1 }, { "time": 24.154412, "lane": 0 }, { "time": 24.264706, "lane": 2 },
+        { "time": 24.264706, "lane": 3 }, { "time": 24.485294, "lane": 1 }, { "time": 24.705882, "lane": 0 }, { "time": 24.705882, "lane": 3 },
+        { "time": 24.926471, "lane": 1 }, { "time": 25.147059, "lane": 2 }, { "time": 25.147059, "lane": 3 }, { "time": 25.367647, "lane": 1 },
+        { "time": 25.588235, "lane": 0 }, { "time": 25.808824, "lane": 2 }, { "time": 25.919118, "lane": 3 }, { "time": 26.029412, "lane": 0 },
+        { "time": 26.029412, "lane": 1 }, { "time": 26.25, "lane": 3 }, { "time": 26.470588, "lane": 0 }, { "time": 26.470588, "lane": 3 },
+        { "time": 26.691176, "lane": 2 }, { "time": 26.911765, "lane": 0 }, { "time": 26.911765, "lane": 1 }, { "time": 27.132353, "lane": 2 },
+        { "time": 27.352941, "lane": 3 }, { "time": 27.573529, "lane": 1 }, { "time": 27.683824, "lane": 0 }, { "time": 27.794118, "lane": 2 },
+        { "time": 27.794118, "lane": 3 }, { "time": 28.014706, "lane": 0 }, { "time": 28.235294, "lane": 0 }, { "time": 28.235294, "lane": 3 },
+        { "time": 28.455882, "lane": 1 }, { "time": 28.676471, "lane": 2 }, { "time": 28.676471, "lane": 3 }, { "time": 28.897059, "lane": 1 },
+        { "time": 29.117647, "lane": 0 }, { "time": 29.227941, "lane": 1 }, { "time": 29.338235, "lane": 2 }, { "time": 29.448529, "lane": 3 },
+        { "time": 29.558824, "lane": 0 }, { "time": 29.558824, "lane": 1 }, { "time": 29.779412, "lane": 2 }, { "time": 30, "lane": 0 },
+        { "time": 30, "lane": 3 }, { "time": 30.220588, "lane": 2 }, { "time": 30.441176, "lane": 0 }, { "time": 30.441176, "lane": 1 },
+        { "time": 30.661765, "lane": 2 }, { "time": 30.882353, "lane": 3 }, { "time": 30.992647, "lane": 2 }, { "time": 31.102941, "lane": 1 },
+        { "time": 31.213235, "lane": 0 }, { "time": 31.323529, "lane": 2 }, { "time": 31.323529, "lane": 3 }, { "time": 31.544118, "lane": 1 },
+        { "time": 31.764706, "lane": 0 }, { "time": 31.764706, "lane": 3 }
+      ]
+    }
+  }
+}
