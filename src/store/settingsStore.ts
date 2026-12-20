@@ -8,12 +8,21 @@ export const OFFSET = { min: -100, max: 100, step: 10, initial: 0 } as const;
 
 type Range = { min: number; max: number; step: number; initial: number };
 
-type SettingsState = {
+type Settings = {
   speed: number;
   /** 판정과 노트 표시를 늦추는 양(ms). 입력이 계속 늦게 잡히면 올린다. */
   offsetMs: number;
+  /** 키를 누를 때 타격음을 낸다. */
+  hitSound: boolean;
+  /** 판정 아래에 FAST / SLOW를 표시한다. */
+  showFastSlow: boolean;
+};
+
+type SettingsState = Settings & {
   setSpeed: (value: number) => void;
   setOffset: (value: number) => void;
+  setHitSound: (value: boolean) => void;
+  setShowFastSlow: (value: boolean) => void;
 };
 
 function snap(value: unknown, { min, max, step, initial }: Range) {
@@ -21,20 +30,28 @@ function snap(value: unknown, { min, max, step, initial }: Range) {
   return Math.min(max, Math.max(min, Math.round(value / step) * step));
 }
 
-function loadSettings() {
-  const stored = readJson(STORAGE_KEY) as { speed?: unknown; offsetMs?: unknown } | null;
-  return { speed: snap(stored?.speed, SPEED), offsetMs: snap(stored?.offsetMs, OFFSET) };
+/** 저장된 값이 없거나 잘못된 항목은 기본값으로 채운다. */
+function loadSettings(): Settings {
+  const stored = readJson(STORAGE_KEY) as Partial<Record<keyof Settings, unknown>> | null;
+  return {
+    speed: snap(stored?.speed, SPEED),
+    offsetMs: snap(stored?.offsetMs, OFFSET),
+    hitSound: stored?.hitSound !== false,
+    showFastSlow: stored?.showFastSlow !== false,
+  };
 }
 
 export const useSettingsStore = create<SettingsState>((set, get) => {
-  const update = (patch: Partial<Pick<SettingsState, "speed" | "offsetMs">>) => {
+  const update = (patch: Partial<Settings>) => {
     set(patch);
-    const { speed, offsetMs } = get();
-    writeJson(STORAGE_KEY, { speed, offsetMs });
+    const { speed, offsetMs, hitSound, showFastSlow } = get();
+    writeJson(STORAGE_KEY, { speed, offsetMs, hitSound, showFastSlow });
   };
   return {
     ...loadSettings(),
     setSpeed: (value) => update({ speed: snap(value, SPEED) }),
     setOffset: (value) => update({ offsetMs: snap(value, OFFSET) }),
+    setHitSound: (hitSound) => update({ hitSound }),
+    setShowFastSlow: (showFastSlow) => update({ showFastSlow }),
   };
 });

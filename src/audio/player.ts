@@ -1,5 +1,5 @@
 import type { Song } from "../charts/types";
-import { renderSynth } from "./synth";
+import { createTick, renderSynth } from "./synth";
 
 /** currentTime과 추정 시각의 차이가 이보다 크면 보간을 버리고 바로 맞춘다. */
 const RESYNC_SEC = 0.03;
@@ -11,6 +11,9 @@ const RESYNC_SEC = 0.03;
 export class AudioPlayer {
   private context: AudioContext | null = null;
   private source: AudioBufferSourceNode | null = null;
+  private tick: AudioBuffer | null = null;
+  /** 아직 울리고 있는 타격음 */
+  private readonly ticks = new Set<AudioBufferSourceNode>();
   private readonly buffers = new Map<string, AudioBuffer>();
   private startAt = 0;
   private anchor: { context: number; wall: number; raw: number } | null = null;
@@ -43,8 +46,26 @@ export class AudioPlayer {
     this.resume();
   }
 
+  /**
+   * 미리 만든 버퍼로 타격음을 바로 낸다.
+   * 멈춘 컨텍스트에서 시작한 소리는 재개할 때 한꺼번에 나오므로 재생 중일 때만 낸다.
+   */
+  playTick() {
+    if (!this.tick || this.context?.state !== "running") return;
+    const source = this.context.createBufferSource();
+    source.buffer = this.tick;
+    source.connect(this.context.destination);
+    source.onended = () => {
+      source.disconnect();
+      this.ticks.delete(source);
+    };
+    this.ticks.add(source);
+    source.start();
+  }
+
   /** 컨텍스트를 멈추면 소리와 currentTime이 함께 멈추므로 재개해도 싱크가 어긋나지 않는다. */
   pause() {
+    this.stopTicks();
     void this.context?.suspend();
   }
 
@@ -60,6 +81,7 @@ export class AudioPlayer {
 
   dispose() {
     this.stopSource();
+    this.stopTicks();
     void this.context?.close();
     this.context = null;
   }
@@ -90,7 +112,10 @@ export class AudioPlayer {
   }
 
   private getContext() {
-    this.context ??= new AudioContext();
+    if (!this.context) {
+      this.context = new AudioContext();
+      this.tick = createTick(this.context.sampleRate);
+    }
     return this.context;
   }
 
@@ -99,6 +124,14 @@ export class AudioPlayer {
     if (!response.ok) throw new Error(`음원 요청 실패: ${url} (HTTP ${response.status})`);
     const bytes = await response.arrayBuffer();
     return this.getContext().decodeAudioData(bytes);
+  }
+
+  private stopTicks() {
+    for (const source of this.ticks) {
+      source.stop();
+      source.disconnect();
+    }
+    this.ticks.clear();
   }
 
   private stopSource() {

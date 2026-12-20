@@ -1,6 +1,7 @@
 import { DIFFICULTIES, SONGS } from "../charts/catalog";
 import { Jacket } from "../components/Jacket";
 import { RangeSetting } from "../components/RangeSetting";
+import { ToggleSetting } from "../components/ToggleSetting";
 import { formatIndex, formatTime } from "../format";
 import { controller } from "../game/controller";
 import { calcRank, formatAccuracy } from "../game/scoring";
@@ -15,7 +16,8 @@ function formatOffset(offsetMs: number) {
 
 export function SelectScreen() {
   const { songIndex, difficulty, isLoading, error, selectSong, selectDifficulty } = useGameStore();
-  const { speed, offsetMs, setSpeed, setOffset } = useSettingsStore();
+  const { speed, offsetMs, hitSound, showFastSlow, setSpeed, setOffset, setHitSound, setShowFastSlow } =
+    useSettingsStore();
   const song = SONGS[songIndex];
   const best = useRecordStore((state) => state.records[recordKey(song.id, difficulty)]);
 
@@ -80,6 +82,18 @@ export function SelectScreen() {
             max={OFFSET.max}
             step={OFFSET.step}
             onChange={setOffset}
+          />
+          <ToggleSetting
+            label="타격음"
+            hint="키를 누를 때 나는 짧은 소리"
+            checked={hitSound}
+            onChange={setHitSound}
+          />
+          <ToggleSetting
+            label="FAST / SLOW 표시"
+            hint="입력이 빨랐는지 늦었는지 판정 아래에 표시"
+            checked={showFastSlow}
+            onChange={setShowFastSlow}
           />
         </div>
 
