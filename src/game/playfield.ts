@@ -1,41 +1,53 @@
-export const STAGE_WIDTH = 460;
-export const STAGE_HEIGHT = 600;
-export const JUDGE_LINE_Y = 500;
-export const NOTE_SPEED = 400;
-export const NOTE_WIDTH = 44;
+import type { Lane } from "../charts/types";
+
+export const COLOR = {
+  background: 0x101012,
+  surface: 0x161619,
+  text: 0xf2efe9,
+  muted: 0x8a867e,
+  accent: 0xe05a3a,
+} as const;
+
+export const FONT_FAMILY = [
+  "Helvetica Neue",
+  "Helvetica",
+  "Arial",
+  "Apple SD Gothic Neo",
+  "Malgun Gothic",
+  "sans-serif",
+];
+
+export const LANES: ReadonlyArray<{ lane: Lane; code: string; label: string; color: number }> = [
+  { lane: 0, code: "KeyD", label: "D", color: COLOR.text },
+  { lane: 1, code: "KeyF", label: "F", color: COLOR.accent },
+  { lane: 2, code: "KeyJ", label: "J", color: COLOR.accent },
+  { lane: 3, code: "KeyK", label: "K", color: COLOR.text },
+];
+
+export const STAGE_WIDTH = 400;
+export const LANE_WIDTH = STAGE_WIDTH / LANES.length;
+export const NOTE_WIDTH = LANE_WIDTH * 0.84;
 export const NOTE_HEIGHT = 18;
-export const LANE_WIDTH = 78;
-export const LANE_GAP = 10;
+export const JUDGE_LINE_HEIGHT = 2;
+/** 판정선 중앙에서 화면 아래까지. 키캡이 들어간다. */
+export const KEY_AREA_HEIGHT = 132;
 
-export const LANE_DEFS = [
-  { key: "d", label: "D", color: 0x3dffe8, stops: [0xb8fff4, 0x14c8b8, 0x067068] },
-  { key: "f", label: "F", color: 0xff4d88, stops: [0xffb3cc, 0xff2266, 0xb00045] },
-  { key: "j", label: "J", color: 0xffcc00, stops: [0xffe7a3, 0xffb400, 0xc47a00] },
-  { key: "k", label: "K", color: 0x7aa2ff, stops: [0xd4e0ff, 0x4d74ff, 0x243eaa] },
-] as const;
+/** 배속 1.0x에서 노트가 화면 위 끝부터 판정선까지 내려오는 시간(초) */
+const BASE_TRAVEL_SEC = 2.4;
 
-export const PLAYFIELD_WIDTH = LANE_DEFS.length * LANE_WIDTH + (LANE_DEFS.length - 1) * LANE_GAP;
-export const PLAYFIELD_X = (STAGE_WIDTH - PLAYFIELD_WIDTH) / 2;
-
-const NOTE_TIMINGS = [1.0, 2.0, 3.0, 4.5, 5.0, 6.0, 7.5, 8.0, 9.0];
-
-export const CHART = NOTE_TIMINGS.map((time, index) => ({
-  time,
-  lane: index % LANE_DEFS.length,
-}));
-
-export function laneLeft(lane: number) {
-  return PLAYFIELD_X + lane * (LANE_WIDTH + LANE_GAP);
+export function laneFromCode(code: string): Lane | null {
+  return LANES.find((item) => item.code === code)?.lane ?? null;
 }
 
-export function noteLeft(lane: number) {
-  return laneLeft(lane) + (LANE_WIDTH - NOTE_WIDTH) / 2;
+export function laneCenterX(lane: Lane) {
+  return (lane + 0.5) * LANE_WIDTH;
 }
 
-export function receptorX(lane: number) {
-  return noteLeft(lane) + NOTE_WIDTH / 2;
+export function judgeLineY(stageHeight: number) {
+  return stageHeight - KEY_AREA_HEIGHT;
 }
 
-export function laneIndexFromKey(key: string) {
-  return LANE_DEFS.findIndex((item) => item.key === key.toLowerCase());
+/** 노트 중심의 y. noteTime과 songTime이 같으면 정확히 판정선 중앙이다. */
+export function noteCenterY(noteTime: number, songTime: number, lineY: number, speed: number) {
+  return lineY - (noteTime - songTime) * ((lineY * speed) / BASE_TRAVEL_SEC);
 }
