@@ -15,6 +15,8 @@ type GameState = {
   isLoading: boolean;
   isPaused: boolean;
   error: string | null;
+  /** 미리듣기 소리가 나고 있는 곡 */
+  previewSongId: string | null;
   stats: SessionStats;
   result: (SessionResult & { isNewRecord: boolean }) | null;
   selectSong: (songId: string) => void;
@@ -55,6 +57,7 @@ export const useGameStore = create<GameState>((set, get) => {
     isLoading: false,
     isPaused: false,
     error: null,
+    previewSongId: null,
     stats: EMPTY_STATS,
     result: null,
     selectSong: (songId) => {

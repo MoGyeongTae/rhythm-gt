@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Jacket as JacketData, Song } from "../../charts/types";
 
 type Preset = Extract<JacketData, { type: "preset" }>["preset"];
@@ -37,11 +38,29 @@ const ART: Record<Preset, React.ReactNode> = {
   ),
 };
 
-/** 이미지 재킷은 아직 그리지 않고 빈 칸으로 둔다. */
-export function Jacket({ song }: { song: Song }) {
+/** 이미지를 불러오지 못했을 때 대신 그린다. */
+const FALLBACK: Preset = "rings";
+
+export function Jacket({ song: { title, jacket } }: { song: Song }) {
+  /** 불러오지 못한 주소. 주소로 비교하므로 다음 곡의 이미지에는 이어지지 않는다. */
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const label = `${title} 재킷`;
+
+  if (jacket.type === "image" && jacket.url !== failedUrl) {
+    // key가 없으면 다음 이미지를 받는 동안 이전 곡의 재킷이 남는다.
+    return (
+      <img
+        key={jacket.url}
+        className="jacket"
+        src={jacket.url}
+        alt={label}
+        onError={() => setFailedUrl(jacket.url)}
+      />
+    );
+  }
   return (
-    <svg className="jacket" viewBox="0 0 400 400" role="img" aria-label={`${song.title} 재킷`}>
-      {song.jacket.type === "preset" && ART[song.jacket.preset]}
+    <svg className="jacket" viewBox="0 0 400 400" role="img" aria-label={label}>
+      {ART[jacket.type === "preset" ? jacket.preset : FALLBACK]}
     </svg>
   );
 }

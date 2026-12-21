@@ -17,6 +17,8 @@ type Settings = {
   hitSound: boolean;
   /** 판정 아래에 FAST / SLOW를 표시한다. */
   showFastSlow: boolean;
+  /** 곡을 고르면 하이라이트를 들려준다. */
+  previewAudio: boolean;
   laneKeys: LaneKeys;
 };
 
@@ -25,6 +27,7 @@ type SettingsState = Settings & {
   setOffset: (value: number) => void;
   setHitSound: (value: boolean) => void;
   setShowFastSlow: (value: boolean) => void;
+  setPreviewAudio: (value: boolean) => void;
   setLaneKeys: (value: LaneKeys) => void;
 };
 
@@ -46,6 +49,7 @@ function loadSettings(): Settings {
     offsetMs: snapOffset(stored?.offsetMs),
     hitSound: stored?.hitSound !== false,
     showFastSlow: stored?.showFastSlow !== false,
+    previewAudio: stored?.previewAudio !== false,
     laneKeys: parseLaneKeys(stored?.laneKeys),
   };
 }
@@ -53,8 +57,8 @@ function loadSettings(): Settings {
 export const useSettingsStore = create<SettingsState>((set, get) => {
   const update = (patch: Partial<Settings>) => {
     set(patch);
-    const { speed, offsetMs, hitSound, showFastSlow, laneKeys } = get();
-    writeJson(STORAGE_KEY, { speed, offsetMs, hitSound, showFastSlow, laneKeys });
+    const { speed, offsetMs, hitSound, showFastSlow, previewAudio, laneKeys } = get();
+    writeJson(STORAGE_KEY, { speed, offsetMs, hitSound, showFastSlow, previewAudio, laneKeys });
   };
   return {
     ...loadSettings(),
@@ -62,6 +66,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     setOffset: (value) => update({ offsetMs: snapOffset(value) }),
     setHitSound: (hitSound) => update({ hitSound }),
     setShowFastSlow: (showFastSlow) => update({ showFastSlow }),
+    setPreviewAudio: (previewAudio) => update({ previewAudio }),
     setLaneKeys: (value) => update({ laneKeys: parseLaneKeys(value) }),
   };
 });

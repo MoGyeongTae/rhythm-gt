@@ -1,16 +1,28 @@
+import { useEffect, useState } from "react";
 import { DialogButton } from "../../components/ui/DialogButton";
 import { controller } from "../../game/controller";
 import { useKeyDown } from "../../hooks/useKeyDown";
 import { useGameStore } from "../../store/gameStore";
+import { loadPlayScreen } from "../play/loadPlayScreen";
 import { CalibrationDialog } from "./CalibrationDialog";
 import { KeyBindingSetting } from "./KeyBindingSetting";
 import { SettingsPanel } from "./SettingsPanel";
 import { SongDetail } from "./SongDetail";
 import { TrackList } from "./TrackList";
+import { usePreview } from "./usePreview";
 
 export function SelectScreen() {
   const { isLoading, moveSong, moveChart } = useGameStore();
-  const start = () => void controller.start();
+  const [isCalibrating, setIsCalibrating] = useState(false);
+  const start = () => void controller.start(loadPlayScreen);
+
+  // 싱크 보정은 클릭 소리만 들려야 한다.
+  usePreview({ isBlocked: isCalibrating });
+
+  // 곡을 고르는 동안 미리 받는다. 실패는 시작할 때 다시 받으면서 알린다.
+  useEffect(() => {
+    loadPlayScreen().catch(() => {});
+  }, []);
 
   useKeyDown({
     ArrowUp: () => moveSong(-1),
@@ -33,7 +45,7 @@ export function SelectScreen() {
         <div className="select-foot">
           <div className="select-actions">
             <KeyBindingSetting disabled={isLoading} />
-            <DialogButton disabled={isLoading} dialog={CalibrationDialog}>
+            <DialogButton disabled={isLoading} dialog={CalibrationDialog} onOpenChange={setIsCalibrating}>
               싱크 보정
             </DialogButton>
           </div>

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { controller } from "./game/controller";
-import { PlayScreen } from "./screens/play/PlayScreen";
+import { PlayScreen } from "./screens/play/loadPlayScreen";
 import { ResultScreen } from "./screens/result/ResultScreen";
 import { SelectScreen } from "./screens/select/SelectScreen";
 import { useGameStore } from "./store/gameStore";
@@ -11,7 +11,7 @@ export default function App() {
 
   useEffect(() => () => controller.dispose(), []);
 
-  if (screen === "play" && round) return <PlayScreen round={round} />;
+  if (screen === "play" && round && PlayScreen) return <PlayScreen round={round} />;
   if (screen === "result" && round) return <ResultScreen round={round} />;
   return <SelectScreen />;
 }
