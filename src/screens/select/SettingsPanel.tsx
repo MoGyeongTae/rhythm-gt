@@ -1,0 +1,45 @@
+import { RangeSetting } from "../../components/ui/RangeSetting";
+import { ToggleSetting } from "../../components/ui/ToggleSetting";
+import { OFFSET, SPEED, useSettingsStore } from "../../store/settingsStore";
+import { formatOffset } from "../../utils/format";
+
+export function SettingsPanel() {
+  const { speed, offsetMs, hitSound, showFastSlow, setSpeed, setOffset, setHitSound, setShowFastSlow } =
+    useSettingsStore();
+  return (
+    <div className="settings">
+      <RangeSetting
+        label="배속"
+        hint="노트가 내려오는 속도"
+        display={`${speed.toFixed(2)}x`}
+        value={speed}
+        min={SPEED.min}
+        max={SPEED.max}
+        step={SPEED.step}
+        onChange={setSpeed}
+      />
+      <RangeSetting
+        label="오프셋"
+        hint="입력이 늦게 잡히면 +, 빠르게 잡히면 −"
+        display={formatOffset(offsetMs)}
+        value={offsetMs}
+        min={OFFSET.min}
+        max={OFFSET.max}
+        step={OFFSET.step}
+        onChange={setOffset}
+      />
+      <ToggleSetting
+        label="타격음"
+        hint="키를 누를 때 나는 짧은 소리"
+        checked={hitSound}
+        onChange={setHitSound}
+      />
+      <ToggleSetting
+        label="FAST / SLOW 표시"
+        hint="입력이 빨랐는지 늦었는지 판정 아래에 표시"
+        checked={showFastSlow}
+        onChange={setShowFastSlow}
+      />
+    </div>
+  );
+}

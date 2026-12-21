@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { DIFFICULTIES, SONGS } from "../charts/catalog";
 import type { Difficulty } from "../charts/types";
-import type { SessionResult, SessionStats } from "../game/engine";
+import type { SessionResult, SessionStats } from "../game/engine/engine";
 
 type GameState = {
   screen: "select" | "play" | "result";

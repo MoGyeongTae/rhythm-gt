@@ -1,0 +1,71 @@
+import { Container, Graphics } from "pixi.js";
+import { controller } from "../controller";
+import { Gear } from "./gear";
+import { HitEffects } from "./hitEffects";
+import { Hud } from "./hud";
+import { NoteLayers } from "./noteLayers";
+import { COLOR, LANES, LANE_WIDTH, STAGE_BLEED, STAGE_WIDTH, judgeLineY } from "./playfield";
+import { createEffectTextures } from "./textures";
+
+const SEPARATOR_ALPHA = 0.18;
+
+/** 4레인 스테이지. 매 프레임 컨트롤러와 세션의 값을 읽어 그리기만 하고 게임 상태는 바꾸지 않는다. */
+export class StageView {
+  readonly root = new Container({ x: STAGE_BLEED });
+
+  private readonly textures = createEffectTextures();
+  private readonly frame = new Graphics();
+  private readonly gear = new Gear(this.textures);
+  private readonly notes = new NoteLayers(this.textures);
+  private readonly hud = new Hud();
+  private readonly hitEffects = new HitEffects(this.textures);
+
+  private height = 0;
+
+  constructor() {
+    // 글자는 노트를 가리지 않게 노트 아래에 둔다.
+    this.root.addChild(
+      this.frame,
+      this.notes.barLines,
+      ...this.gear.beams,
+      ...this.hud.labels,
+      this.gear.keyArea,
+      this.notes.mask,
+      this.notes.noteRoot,
+      this.gear.judgeLine,
+      this.notes.holdGlowRoot,
+      this.hitEffects.root,
+    );
+  }
+
+  update(height: number) {
+    if (height !== this.height) this.layout(height);
+    const time = controller.chartTime;
+    const lineY = judgeLineY(height);
+    this.notes.update(time, lineY);
+    this.gear.update(time);
+    this.hitEffects.update(controller.events, time, lineY);
+    this.hud.update(time);
+  }
+
+  destroy() {
+    this.root.destroy({ children: true });
+    for (const texture of Object.values(this.textures)) texture.destroy(true);
+    this.notes.destroyTextures();
+  }
+
+  private layout(height: number) {
+    this.height = height;
+    const lineY = judgeLineY(height);
+
+    this.frame.clear().rect(0, 0, STAGE_WIDTH, height).fill(COLOR.lane);
+    for (let i = 0; i <= LANES.length; i += 1) {
+      const x = Math.min(i * LANE_WIDTH, STAGE_WIDTH - 1);
+      this.frame.rect(x, 0, 1, height).fill({ color: COLOR.line, alpha: SEPARATOR_ALPHA });
+    }
+
+    this.gear.layout(lineY);
+    this.notes.layout(lineY);
+    this.hud.layout(lineY);
+  }
+}

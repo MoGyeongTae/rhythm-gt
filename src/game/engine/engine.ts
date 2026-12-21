@@ -1,4 +1,4 @@
-import type { ChartNote, Lane } from "../charts/types";
+import type { ChartNote, Lane } from "../../charts/types";
 import {
   classifyTiming,
   diffMs,

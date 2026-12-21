@@ -4,8 +4,8 @@ import type { Difficulty, Lane, Song } from "../charts/types";
 import { EMPTY_STATS, useGameStore } from "../store/gameStore";
 import { useRecordStore } from "../store/recordStore";
 import { useSettingsStore } from "../store/settingsStore";
-import { GameSession, type GameEvent } from "./engine";
-import { LANES } from "./playfield";
+import { GameSession, type GameEvent } from "./engine/engine";
+import { LANES } from "./render/playfield";
 
 const LEAD_IN_SEC = 1.5;
 /** 마지막 판정 이펙트가 보이도록 결과 화면으로 넘어가기 전에 두는 시간 */

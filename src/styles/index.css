@@ -1,0 +1,5 @@
+/* base.css가 먼저다. 화면별 파일이 명시도가 같은 공용 규칙을 덮어쓸 수 있다. */
+@import "./base.css";
+@import "./select.css";
+@import "./play.css";
+@import "./result.css";

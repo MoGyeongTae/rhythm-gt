@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import type { Difficulty, Song } from "../charts/types";
-import type { SessionResult } from "../game/engine";
-import type { ClearMark } from "../game/scoring";
-import { readJson, writeJson } from "./storage";
+import type { SessionResult } from "../game/engine/engine";
+import type { ClearMark } from "../game/engine/scoring";
+import { readJson, writeJson } from "../utils/storage";
 
 const STORAGE_KEY = "rhythm-gt:records:v1";
 

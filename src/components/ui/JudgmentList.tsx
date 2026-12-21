@@ -1,4 +1,4 @@
-import type { JudgmentCounts } from "../game/scoring";
+import type { JudgmentCounts } from "../../game/engine/scoring";
 
 const ORDER = ["perfect", "good", "bad", "miss"] as const;
 

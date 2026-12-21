@@ -1,14 +1,14 @@
-import { useEffect, useRef } from "react";
-import { SONGS } from "../charts/catalog";
-import { JudgmentList } from "../components/JudgmentList";
-import { formatScore, formatTime } from "../format";
-import { controller } from "../game/controller";
-import { LANES } from "../game/playfield";
-import { formatAccuracy } from "../game/scoring";
-import { Stage } from "../game/Stage";
-import { useGameStore } from "../store/gameStore";
-import { useSettingsStore } from "../store/settingsStore";
-import { useKeyDown } from "../useKeyDown";
+import { useEffect, useMemo, useRef } from "react";
+import { SONGS } from "../../charts/catalog";
+import { JudgmentList } from "../../components/ui/JudgmentList";
+import { controller } from "../../game/controller";
+import { formatAccuracy } from "../../game/engine/scoring";
+import { LANES } from "../../game/render/playfield";
+import { Stage } from "../../game/render/Stage";
+import { useKeyDown } from "../../hooks/useKeyDown";
+import { useGameStore } from "../../store/gameStore";
+import { useSettingsStore } from "../../store/settingsStore";
+import { formatScore, formatTime } from "../../utils/format";
 
 const exit = () => controller.exit();
 const restart = () => controller.restart();
@@ -26,21 +26,25 @@ export function PlayScreen() {
   const timeRef = useRef<HTMLSpanElement>(null);
 
   const laneKeys = useSettingsStore((state) => state.laneKeys);
-  const laneActions = Object.fromEntries(
-    LANES.map(({ lane }) => [laneKeys[lane], () => controller.press(lane)]),
-  );
-  // R이 레인 키면 치다가 재시작되지 않도록 일시정지 중에만 재시작으로 쓴다.
   const isLaneR = laneKeys.includes("KeyR");
+  // 점수가 바뀔 때마다 다시 렌더되므로 레인 키가 바뀔 때만 새로 만든다.
+  const keys = useMemo(() => {
+    const laneActions = Object.fromEntries(
+      LANES.map(({ lane }) => [laneKeys[lane], () => controller.press(lane)]),
+    );
+    return {
+      ...laneActions,
+      Escape: exit,
+      // R이 레인 키면 치다가 재시작되지 않도록 일시정지 중에만 재시작으로 쓴다.
+      KeyR: () => {
+        if (isLaneR && !useGameStore.getState().isPaused) laneActions.KeyR();
+        else restart();
+      },
+      Space: togglePause,
+    };
+  }, [laneKeys, isLaneR]);
 
-  useKeyDown({
-    ...laneActions,
-    Escape: exit,
-    KeyR: () => {
-      if (isLaneR && !useGameStore.getState().isPaused) laneActions.KeyR();
-      else restart();
-    },
-    Space: togglePause,
-  });
+  useKeyDown(keys);
 
   useEffect(() => {
     const onKeyUp = (event: KeyboardEvent) => {
