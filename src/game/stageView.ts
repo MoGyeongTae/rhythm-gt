@@ -39,12 +39,20 @@ const BEAM_FADE_MS = 140;
 const RECOIL_MS = 130;
 const RECOIL_SCALE = 0.07;
 const MISS_FLASH_SEC = 0.28;
+/** 판정 문구. 잠시 유지한 뒤 LABEL_SEC까지 흐려진다. */
+const LABEL_ALPHA = 0.82;
+const LABEL_HOLD_SEC = 0.2;
 const LABEL_SEC = 0.5;
 const LABEL_POP_SEC = 0.13;
 const LABEL_POP_SCALE: Record<JudgmentKind, number> = { perfect: 0.35, good: 0.12, bad: 0, miss: 0 };
 const COMBO_ALPHA = 0.28;
 const COMBO_BOUNCE_SEC = 0.15;
 const COMBO_BOUNCE_SCALE = 0.15;
+/** 콤보 숫자 중심에서 COMBO 글자 중심까지 */
+const COMBO_LABEL_Y = 72;
+/** 판정선 중앙에서 글자 중심까지. 가장 큰 히트 링(반지름 70px)보다 위에 둔다. */
+const JUDGMENT_Y = -124;
+const FAST_SLOW_Y = -97;
 /** 놓친 롱노트. 레인 색 대신 채도를 뺀 색을 쓴다. */
 const LOST_COLOR = 0x9aa6c4;
 const LOST_ALPHA = 0.25;
@@ -64,16 +72,22 @@ function createText(text: string, fontSize: number, fill: number, fontWeight: "4
   return new Text({ text, anchor: 0.5, style: { fontFamily: FONT_FAMILY, fontSize, fontWeight, fill } });
 }
 
-/** 노트 위에 겹쳐도 읽히도록 어두운 테두리를 두른 글자 */
+/** 키 빔 위에서도 읽히도록 얇고 어두운 테두리를 두른 글자 */
 function createLabel(text: string, fontSize: number, color: number) {
   const label = createText(text, fontSize, color);
-  label.style.stroke = { color: COLOR.lane, width: 4, join: "round" };
+  label.style.stroke = { color: COLOR.lane, width: 2, join: "round" };
   label.x = STAGE_WIDTH / 2;
   return label;
 }
 
 function isJudgment(event: GameEvent): event is GameEvent & { kind: JudgmentKind } {
   return event.kind !== "tick" && event.kind !== "complete";
+}
+
+/** 1에서 0으로 부드럽게 줄어든다. */
+function fadeOut(progress: number) {
+  const t = Math.min(1, Math.max(0, progress));
+  return 1 - t * t * (3 - 2 * t);
 }
 
 /** 0에서 1까지 올라갔다가 0으로 돌아온다. 올라갈 때가 더 빠르다. */
@@ -93,11 +107,14 @@ export class StageView {
   private readonly beams: Sprite[];
   private readonly combo = createText("", 112, COLOR.text);
   private readonly comboLabel = createText("COMBO", 13, COLOR.text, "400");
-  /** 판정선, 리셉터, 키캡 */
+  /** 리셉터, 키캡 */
   private readonly keyArea = new Container();
   private readonly receptors: Array<{ body: Container; light: Graphics }>;
   private readonly keycaps: Array<{ body: Container; light: Graphics; label: Text }>;
-  private readonly missFlashes: Container[];
+  /** 노트 위에 그리는 판정선 */
+  private readonly judgeLine = new Container();
+  /** 붉은 빛은 노트 아래, 판정선에 겹치는 띠는 판정선 위에 그린다. */
+  private readonly missFlashes: Array<{ rise: Sprite; edge: Sprite }>;
   private readonly notes = new SpritePool();
   /** 놓친 노트가 키캡 뒤로 비치지 않게 키캡 상단에서 자른다. */
   private readonly noteMask = new Graphics();
@@ -125,10 +142,10 @@ export class StageView {
     this.receptors = LANES.map(({ lane, color }) => this.createReceptor(laneCenterX(lane), color));
     this.keycaps = LANES.map(({ lane, color, label }) => this.createKeycap(laneCenterX(lane), color, label));
     this.missFlashes = LANES.map(({ lane }) => {
-      const flash = new Container({ x: laneCenterX(lane) });
+      const rise = this.createRise(COLOR.miss, 110);
       const edge = createRect(COLOR.miss, LANE_WIDTH, 6);
-      flash.addChild(this.createRise(COLOR.miss, 110), edge);
-      return flash;
+      for (const part of [rise, edge]) part.x = laneCenterX(lane);
+      return { rise, edge };
     });
 
     const glow = new Sprite({ texture: this.textures.band, tint: COLOR.cyan, anchor: 0.5, alpha: 0.5 });
@@ -136,18 +153,17 @@ export class StageView {
     glow.setSize(STAGE_WIDTH, 48);
     const halo = createRect(COLOR.cyan, STAGE_WIDTH, JUDGE_LINE_HEIGHT + 4);
     halo.alpha = 0.55;
-    const judgeLine = createRect(0xffffff, STAGE_WIDTH, JUDGE_LINE_HEIGHT);
-    for (const part of [glow, halo, judgeLine]) part.x = STAGE_WIDTH / 2;
+    const line = createRect(0xffffff, STAGE_WIDTH, JUDGE_LINE_HEIGHT);
+    for (const part of [glow, halo, line]) part.x = STAGE_WIDTH / 2;
 
     this.keyArea.addChild(
       new Graphics().rect(0, 0, STAGE_WIDTH, KEY_AREA_HEIGHT).fill(COLOR.background),
       ...this.keycaps.map(({ body }) => body),
       glow,
       ...this.receptors.map(({ body }) => body),
-      halo,
-      judgeLine,
-      ...this.missFlashes,
+      ...this.missFlashes.map(({ rise }) => rise),
     );
+    this.judgeLine.addChild(halo, line, ...this.missFlashes.map(({ edge }) => edge));
 
     for (const text of [this.combo, this.comboLabel]) {
       text.x = STAGE_WIDTH / 2;
@@ -156,20 +172,22 @@ export class StageView {
 
     this.notes.root.mask = this.noteMask;
 
+    // 글자는 노트를 가리지 않게 노트 아래에 둔다.
     this.root.addChild(
       this.frame,
       this.barLineLayer,
       ...this.beams,
       this.combo,
       this.comboLabel,
-      this.keyArea,
-      this.noteMask,
-      this.notes.root,
-      this.holdGlows.root,
-      this.hitEffects.root,
       ...Object.values(this.judgments),
       this.fast,
       this.slow,
+      this.keyArea,
+      this.noteMask,
+      this.notes.root,
+      this.judgeLine,
+      this.holdGlows.root,
+      this.hitEffects.root,
     );
   }
 
@@ -249,10 +267,11 @@ export class StageView {
       .fill(0xffffff);
     for (const beam of this.beams) beam.y = lineY;
     this.keyArea.y = lineY;
+    this.judgeLine.y = lineY;
     this.combo.y = lineY * 0.38;
-    this.comboLabel.y = this.combo.y + 72;
-    for (const label of Object.values(this.judgments)) label.y = lineY * 0.68;
-    for (const label of [this.fast, this.slow]) label.y = lineY * 0.68 + 28;
+    this.comboLabel.y = this.combo.y + COMBO_LABEL_Y;
+    for (const label of Object.values(this.judgments)) label.y = lineY + JUDGMENT_Y;
+    for (const label of [this.fast, this.slow]) label.y = lineY + FAST_SLOW_Y;
   }
 
   /** 노트와 같은 식으로 위치를 구하므로 배속, 오프셋, 일시정지를 그대로 따른다. */
@@ -367,8 +386,7 @@ export class StageView {
   private updateKeys() {
     const now = performance.now();
     for (const { lane } of LANES) {
-      const faded = Math.min(1, (now - controller.releasedAt[lane]) / BEAM_FADE_MS);
-      const light = controller.held[lane] ? 1 : 1 - faded * faded * (3 - 2 * faded);
+      const light = controller.held[lane] ? 1 : fadeOut((now - controller.releasedAt[lane]) / BEAM_FADE_MS);
       this.beams[lane].alpha = light * BEAM_ALPHA;
 
       const receptor = this.receptors[lane];
@@ -383,12 +401,16 @@ export class StageView {
   }
 
   private updateMissFlashes(time: number) {
-    for (const flash of this.missFlashes) flash.alpha = 0;
+    const alphas = LANES.map(() => 0);
     for (const { kind, lane, at } of controller.events) {
       if (kind !== "miss") continue;
       const left = 1 - Math.max(0, time - at) / MISS_FLASH_SEC;
-      if (left > 0) this.missFlashes[lane].alpha = left;
+      if (left > 0) alphas[lane] = left;
     }
+    this.missFlashes.forEach(({ rise, edge }, lane) => {
+      rise.alpha = alphas[lane];
+      edge.alpha = alphas[lane];
+    });
   }
 
   private updateJudgment(time: number, latest: (GameEvent & { kind: JudgmentKind }) | undefined) {
@@ -399,7 +421,7 @@ export class StageView {
     const age = Math.max(0, time - latest.at);
     if (age >= LABEL_SEC) return;
 
-    const alpha = 1 - (age / LABEL_SEC) ** 3;
+    const alpha = LABEL_ALPHA * fadeOut((age - LABEL_HOLD_SEC) / (LABEL_SEC - LABEL_HOLD_SEC));
     const label = this.judgments[latest.kind];
     label.visible = true;
     label.alpha = alpha;
