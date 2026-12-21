@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { Calibrator } from "../../game/calibrator";
 import {
-  Calibrator,
   COUNT_IN_BEATS,
   INITIAL_PROGRESS,
   MEASURED_BEATS,
   medianError,
   MIN_TAPS,
   type CalibrationProgress,
-} from "../../game/calibrator";
+} from "../../game/engine/calibration";
 import { formatLaneKeys } from "../../game/engine/laneKeys";
 import { useModalDialog } from "../../hooks/useModalDialog";
 import { OFFSET, snapOffset, useSettingsStore } from "../../store/settingsStore";
