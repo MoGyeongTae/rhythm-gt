@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { parseLaneKeys, type LaneKeys } from "../game/laneKeys";
 import { readJson, writeJson } from "./storage";
 
 const STORAGE_KEY = "rhythm-gt:settings:v1";
@@ -16,6 +17,7 @@ type Settings = {
   hitSound: boolean;
   /** 판정 아래에 FAST / SLOW를 표시한다. */
   showFastSlow: boolean;
+  laneKeys: LaneKeys;
 };
 
 type SettingsState = Settings & {
@@ -23,6 +25,7 @@ type SettingsState = Settings & {
   setOffset: (value: number) => void;
   setHitSound: (value: boolean) => void;
   setShowFastSlow: (value: boolean) => void;
+  setLaneKeys: (value: LaneKeys) => void;
 };
 
 function snap(value: unknown, { min, max, step, initial }: Range) {
@@ -38,14 +41,15 @@ function loadSettings(): Settings {
     offsetMs: snap(stored?.offsetMs, OFFSET),
     hitSound: stored?.hitSound !== false,
     showFastSlow: stored?.showFastSlow !== false,
+    laneKeys: parseLaneKeys(stored?.laneKeys),
   };
 }
 
 export const useSettingsStore = create<SettingsState>((set, get) => {
   const update = (patch: Partial<Settings>) => {
     set(patch);
-    const { speed, offsetMs, hitSound, showFastSlow } = get();
-    writeJson(STORAGE_KEY, { speed, offsetMs, hitSound, showFastSlow });
+    const { speed, offsetMs, hitSound, showFastSlow, laneKeys } = get();
+    writeJson(STORAGE_KEY, { speed, offsetMs, hitSound, showFastSlow, laneKeys });
   };
   return {
     ...loadSettings(),
@@ -53,5 +57,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     setOffset: (value) => update({ offsetMs: snap(value, OFFSET) }),
     setHitSound: (hitSound) => update({ hitSound }),
     setShowFastSlow: (showFastSlow) => update({ showFastSlow }),
+    setLaneKeys: (value) => update({ laneKeys: parseLaneKeys(value) }),
   };
 });

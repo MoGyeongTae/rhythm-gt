@@ -3,22 +3,16 @@ import { SONGS } from "../charts/catalog";
 import { JudgmentList } from "../components/JudgmentList";
 import { formatScore, formatTime } from "../format";
 import { controller } from "../game/controller";
-import { LANES, laneFromCode } from "../game/playfield";
+import { LANES } from "../game/playfield";
 import { formatAccuracy } from "../game/scoring";
 import { Stage } from "../game/Stage";
 import { useGameStore } from "../store/gameStore";
+import { useSettingsStore } from "../store/settingsStore";
 import { useKeyDown } from "../useKeyDown";
 
 const exit = () => controller.exit();
 const restart = () => controller.restart();
 const togglePause = () => controller.togglePause();
-
-const KEYS = {
-  ...Object.fromEntries(LANES.map(({ code, lane }) => [code, () => controller.press(lane)])),
-  Escape: exit,
-  KeyR: restart,
-  Space: togglePause,
-};
 
 /** 버튼이 포커스를 가져가면 이후 키 입력이 버튼으로 새므로 막는다. */
 const keepFocus = (event: React.MouseEvent) => event.preventDefault();
@@ -31,12 +25,28 @@ export function PlayScreen() {
   const progressRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef<HTMLSpanElement>(null);
 
-  useKeyDown(KEYS);
+  const laneKeys = useSettingsStore((state) => state.laneKeys);
+  const laneActions = Object.fromEntries(
+    LANES.map(({ lane }) => [laneKeys[lane], () => controller.press(lane)]),
+  );
+  // R이 레인 키면 치다가 재시작되지 않도록 일시정지 중에만 재시작으로 쓴다.
+  const isLaneR = laneKeys.includes("KeyR");
+
+  useKeyDown({
+    ...laneActions,
+    Escape: exit,
+    KeyR: () => {
+      if (isLaneR && !useGameStore.getState().isPaused) laneActions.KeyR();
+      else restart();
+    },
+    Space: togglePause,
+  });
 
   useEffect(() => {
     const onKeyUp = (event: KeyboardEvent) => {
-      const lane = laneFromCode(event.code);
-      if (lane !== null) controller.release(lane);
+      for (const { lane } of LANES) {
+        if (laneKeys[lane] === event.code) controller.release(lane);
+      }
     };
     const onBlur = () => controller.blur();
     const onVisibilityChange = () => {
@@ -50,7 +60,7 @@ export function PlayScreen() {
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, []);
+  }, [laneKeys]);
 
   // 매 프레임 바뀌는 값은 React 렌더를 거치지 않고 바로 쓴다.
   useEffect(() => {
@@ -84,7 +94,7 @@ export function PlayScreen() {
             <kbd>ESC</kbd> 곡 선택
           </button>
           <button type="button" onClick={restart}>
-            <kbd>R</kbd> 재시작
+            <kbd>{isLaneR && !isPaused ? "일시정지 후 R" : "R"}</kbd> 재시작
           </button>
           <button type="button" onClick={togglePause}>
             <kbd>Space</kbd> {isPaused ? "계속하기" : "일시정지"}

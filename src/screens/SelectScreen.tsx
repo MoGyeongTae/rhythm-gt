@@ -1,5 +1,6 @@
 import { DIFFICULTIES, SONGS } from "../charts/catalog";
 import { Jacket } from "../components/Jacket";
+import { KeyBindingSetting } from "../components/KeyBindingSetting";
 import { RangeSetting } from "../components/RangeSetting";
 import { ToggleSetting } from "../components/ToggleSetting";
 import { formatIndex, formatTime } from "../format";
@@ -97,7 +98,10 @@ export function SelectScreen() {
           />
         </div>
 
-        <p className="select-keys">↑ ↓ 곡 선택&emsp;← → 난이도&emsp;Enter 시작</p>
+        <div className="select-foot">
+          <KeyBindingSetting disabled={isLoading} />
+          <p>↑ ↓ 곡 선택&emsp;← → 난이도&emsp;Enter 시작</p>
+        </div>
       </section>
 
       <section className="select-detail" aria-label="선택한 곡">

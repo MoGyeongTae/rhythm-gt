@@ -244,10 +244,122 @@ dt {
   background: var(--accent);
 }
 
-.select-keys {
+.key-setting {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  color: var(--text);
+  font-size: 15px;
+  transition: border-color 120ms;
+}
+
+.key-setting:hover:enabled {
+  border-color: var(--text);
+}
+
+.key-setting span {
+  margin-left: 8px;
+  font-weight: 700;
+}
+
+.key-dialog {
+  width: 520px;
+  max-width: calc(100vw - 48px);
+  padding: 24px;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.key-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.64);
+}
+
+.key-dialog h2 {
+  margin: 0 0 20px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.key-slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.key-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  height: 104px;
+  padding: 12px 4px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  background: var(--sunken);
+}
+
+.key-slot strong {
+  font-size: 28px;
+  line-height: 40px;
+}
+
+.key-slot:hover {
+  border-color: var(--muted);
+}
+
+.key-slot[data-waiting] {
+  border-color: var(--text);
+  background: var(--badge);
+}
+
+.key-slot[data-waiting] strong {
+  font-size: 15px;
+}
+
+.key-message {
+  min-height: 40px;
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.key-presets,
+.key-dialog footer {
+  display: grid;
+  gap: 8px;
+}
+
+.key-presets {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.key-dialog footer {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 24px;
+}
+
+.key-dialog .button {
+  height: 44px;
+  padding: 0 8px;
+}
+
+.key-presets [aria-pressed="true"] {
+  border-color: var(--muted);
+  background: var(--badge);
+}
+
+.select-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
   /* 오른쪽 시작 버튼의 아래 끝에 맞춘다. 41px은 오류 문구 자리와 패널 여백, 테두리다. */
   margin-top: auto;
-  padding: 32px 0 41px;
+  padding: 24px 0 41px;
   color: var(--muted);
   font-size: 13px;
 }

@@ -5,6 +5,7 @@ import { controller } from "./controller";
 import { isLong, type GameEvent, type SessionNote } from "./engine";
 import { HitEffects } from "./hitEffects";
 import type { JudgmentKind } from "./judgment";
+import { formatKeyCode } from "./laneKeys";
 import {
   BAR_LINE_BEATS,
   BODY_WIDTH,
@@ -32,6 +33,8 @@ import { createEffectTextures, createNoteTexture, TAIL_HEIGHT } from "./textures
 const SEPARATOR_ALPHA = 0.18;
 const BAR_LINE_ALPHA = 0.16;
 const KEYCAP_RADIUS = 6;
+/** 키캡 글자의 최대 폭. Num0처럼 긴 이름은 여기에 맞춰 줄인다. */
+const KEYCAP_LABEL_WIDTH = 50;
 const KEYCAP_TRAVEL = 3;
 const BEAM_HEIGHT = 420;
 const BEAM_ALPHA = 0.5;
@@ -140,7 +143,10 @@ export class StageView {
       return beam;
     });
     this.receptors = LANES.map(({ lane, color }) => this.createReceptor(laneCenterX(lane), color));
-    this.keycaps = LANES.map(({ lane, color, label }) => this.createKeycap(laneCenterX(lane), color, label));
+    const { laneKeys } = useSettingsStore.getState();
+    this.keycaps = LANES.map(({ lane, color }) =>
+      this.createKeycap(laneCenterX(lane), color, formatKeyCode(laneKeys[lane])),
+    );
     this.missFlashes = LANES.map(({ lane }) => {
       const rise = this.createRise(COLOR.miss, 110);
       const edge = createRect(COLOR.miss, LANE_WIDTH, 6);
@@ -246,6 +252,7 @@ export class StageView {
     const light = new Graphics().roundRect(-half, -half, KEYCAP_SIZE, KEYCAP_SIZE, KEYCAP_RADIUS).fill(color);
     // 글자색은 tint로 바꾸므로 흰색으로 그려 둔다.
     const label = createText(text, 22, 0xffffff);
+    label.scale.set(Math.min(1, KEYCAP_LABEL_WIDTH / label.width));
     const body = new Container({ x, y: KEYCAP_Y });
     body.addChild(cap, light, label);
     return { body, light, label };
