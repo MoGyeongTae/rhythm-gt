@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Difficulty } from "../charts/types";
+import type { Difficulty, Song } from "../charts/types";
 import type { SessionResult } from "../game/engine";
 import { readJson, writeJson } from "./storage";
 
@@ -17,11 +17,16 @@ type Records = Record<string, BestRecord>;
 type RecordState = {
   records: Records;
   /** 항목별 최고치를 합쳐 저장하고, 점수가 갱신됐으면 true를 돌려준다. */
-  submit: (songId: string, difficulty: Difficulty, result: SessionResult) => boolean;
+  submit: (song: Song, difficulty: Difficulty, result: SessionResult) => boolean;
 };
 
-export function recordKey(songId: string, difficulty: Difficulty) {
-  return `${songId}:${difficulty}`;
+/**
+ * 채보가 바뀌면 점수를 비교할 수 없으므로 버전마다 따로 저장하고, 이전 버전의 기록은 지우지 않고 남겨 둔다.
+ * 버전을 구분하기 전에 저장한 기록이 버전 1이다.
+ */
+export function recordKey({ id, difficulties }: Song, difficulty: Difficulty) {
+  const { version } = difficulties[difficulty];
+  return version === 1 ? `${id}:${difficulty}` : `${id}:${difficulty}:v${version}`;
 }
 
 function isRecord(value: unknown): value is BestRecord {
@@ -45,8 +50,8 @@ function loadRecords(): Records {
 
 export const useRecordStore = create<RecordState>((set, get) => ({
   records: loadRecords(),
-  submit: (songId, difficulty, result) => {
-    const key = recordKey(songId, difficulty);
+  submit: (song, difficulty, result) => {
+    const key = recordKey(song, difficulty);
     const previous = get().records[key];
     const records: Records = {
       ...get().records,

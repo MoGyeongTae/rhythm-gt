@@ -1,9 +1,19 @@
 export type Lane = 0 | 1 | 2 | 3;
 export type Difficulty = "NORMAL" | "HARD";
 
-export type ChartNote = { time: number; lane: Lane };
+export type ChartNote = {
+  time: number;
+  lane: Lane;
+  /** 누르고 있어야 하는 시간(초). 없거나 0이면 단타, 0보다 크면 롱노트다. */
+  duration?: number;
+};
 
-export type Chart = { level: number; notes: ChartNote[] };
+export type Chart = {
+  level: number;
+  /** 노트를 바꾸면 올린다. 버전이 다르면 최고 기록을 따로 저장한다. */
+  version: number;
+  notes: ChartNote[];
+};
 
 export type SynthVoice = "kick" | "snare" | "hat" | "openhat" | "bass" | "lead" | "pluck" | "pad";
 

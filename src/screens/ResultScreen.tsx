@@ -53,7 +53,7 @@ export function ResultScreen() {
               <dt>Max Combo</dt>
               <dd>
                 {result.maxCombo}
-                <small> / {result.totalNotes}</small>
+                <small> / {result.maxPossibleCombo}</small>
               </dd>
             </div>
           </dl>

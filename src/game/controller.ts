@@ -4,13 +4,15 @@ import type { Difficulty, Lane, Song } from "../charts/types";
 import { EMPTY_STATS, useGameStore } from "../store/gameStore";
 import { useRecordStore } from "../store/recordStore";
 import { useSettingsStore } from "../store/settingsStore";
-import { GameSession, type JudgmentEvent } from "./engine";
+import { GameSession, type GameEvent } from "./engine";
 import { LANES } from "./playfield";
 
 const LEAD_IN_SEC = 1.5;
 /** 마지막 판정 이펙트가 보이도록 결과 화면으로 넘어가기 전에 두는 시간 */
 const OUTRO_SEC = 0.6;
-const MAX_EVENTS = 16;
+const MAX_EVENTS = 24;
+/** 재개한 뒤 놓친 롱노트 키를 다시 누를 수 있는 시간 */
+const RESUME_GRACE_SEC = 0.8;
 
 type Round = {
   song: Song;
@@ -27,8 +29,8 @@ class GameController {
   /** 로딩 중에 취소하면 이전 요청의 결과를 버린다. */
   private loadToken = 0;
 
-  /** 렌더러가 읽는 최근 판정과 레인별 누름 상태 */
-  readonly events: JudgmentEvent[] = [];
+  /** 렌더러가 읽는 최근 판정과 레인별 누름 상태. 누름 상태는 일시정지 중에도 실제 키를 따라간다. */
+  readonly events: GameEvent[] = [];
   readonly held: boolean[] = [false, false, false, false];
   /** 레인별로 마지막에 누르고 뗀 시각(performance.now) */
   readonly pressedAt: number[] = [-Infinity, -Infinity, -Infinity, -Infinity];
@@ -86,6 +88,7 @@ class GameController {
       this.pause();
       return;
     }
+    this.resumeHolds();
     useGameStore.setState({ isPaused: false });
     this.player.resume();
   }
@@ -93,9 +96,14 @@ class GameController {
   pause() {
     const { screen, isPaused } = useGameStore.getState();
     if (screen !== "play" || isPaused) return;
-    this.releaseAll();
     this.player.pause();
     useGameStore.setState({ isPaused: true });
+  }
+
+  /** 포커스를 잃으면 keyup을 받지 못하므로 멈추고, 누르던 키는 모두 뗀 것으로 본다. */
+  blur() {
+    this.pause();
+    this.releaseAll();
   }
 
   /** 곡 선택으로 돌아간다. 로딩 중이면 취소한다. */
@@ -110,26 +118,23 @@ class GameController {
 
   press(lane: Lane) {
     const { screen, isPaused } = useGameStore.getState();
-    if (screen !== "play" || isPaused || !this.round) return;
+    if (screen !== "play" || !this.round) return;
     this.held[lane] = true;
     this.pressedAt[lane] = performance.now();
-    // 맞힌 노트가 없는 입력에도 소리를 낸다.
-    if (useSettingsStore.getState().hitSound) this.player.playTick();
+    if (isPaused) return;
 
-    const time = this.chartTime;
-    const missed = this.round.session.advance(time);
-    const hit = this.round.session.press(lane, time);
-    this.publish(hit ? [...missed, hit] : missed);
+    const { session } = this.round;
+    // 맞힌 노트가 없는 입력에도 소리를 낸다. 유예 중인 롱노트를 다시 잡는 입력에는 내지 않는다.
+    if (!session.holds[lane] && useSettingsStore.getState().hitSound) this.player.playTick();
+    this.publish(session.press(lane, this.chartTime));
   }
 
   release(lane: Lane) {
     if (!this.held[lane]) return;
-    this.releasedAt[lane] = performance.now();
-    this.held[lane] = false;
-  }
-
-  releaseAll() {
-    for (const { lane } of LANES) this.release(lane);
+    this.clearKey(lane);
+    // 일시정지 중에 뗀 키는 재개할 때 확인한다.
+    if (!this.round || useGameStore.getState().isPaused) return;
+    this.publish(this.round.session.release(lane, this.chartTime));
   }
 
   dispose() {
@@ -139,7 +144,7 @@ class GameController {
 
   private begin(song: Song, difficulty: Difficulty, buffer: AudioBuffer) {
     cancelAnimationFrame(this.frameId);
-    const session = new GameSession(song.difficulties[difficulty].notes);
+    const session = new GameSession(song.difficulties[difficulty].notes, song.bpm);
     this.round = { song, difficulty, buffer, session };
     this.events.length = 0;
     this.releaseAll();
@@ -158,6 +163,31 @@ class GameController {
     if (document.hidden) this.pause();
   }
 
+  /** 누르던 롱노트마다 지금 키 상태를 확인한다. 누르고 있으면 그대로 잇고, 떨어져 있으면 유예를 준다. */
+  private resumeHolds() {
+    if (!this.round) return;
+    const { session } = this.round;
+    const time = this.chartTime;
+    for (const { lane } of LANES) {
+      if (!session.holds[lane]) continue;
+      this.publish(
+        this.held[lane] ? session.press(lane, time) : session.loosen(lane, time, RESUME_GRACE_SEC),
+      );
+    }
+  }
+
+  private clearKey(lane: Lane) {
+    this.held[lane] = false;
+    this.releasedAt[lane] = performance.now();
+  }
+
+  /** 판정 없이 누름 상태만 비운다. */
+  private releaseAll() {
+    for (const { lane } of LANES) {
+      if (this.held[lane]) this.clearKey(lane);
+    }
+  }
+
   private readonly tick = () => {
     if (!this.round) return;
     this.frameId = requestAnimationFrame(this.tick);
@@ -168,7 +198,7 @@ class GameController {
     if (session.isComplete && this.songTime >= buffer.duration + OUTRO_SEC) this.finish(this.round);
   };
 
-  private publish(events: JudgmentEvent[]) {
+  private publish(events: GameEvent[]) {
     if (!this.round || events.length === 0) return;
     this.events.push(...events);
     if (this.events.length > MAX_EVENTS) this.events.splice(0, this.events.length - MAX_EVENTS);
@@ -179,7 +209,7 @@ class GameController {
     cancelAnimationFrame(this.frameId);
     this.player.stop();
     const result = session.result();
-    const isNewRecord = useRecordStore.getState().submit(song.id, difficulty, result);
+    const isNewRecord = useRecordStore.getState().submit(song, difficulty, result);
     useGameStore.setState({ screen: "result", result: { ...result, isNewRecord } });
   }
 }

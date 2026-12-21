@@ -1,21 +1,21 @@
-import { Container, Sprite, type Texture } from "pixi.js";
-import type { JudgmentEvent } from "./engine";
-import type { JudgmentKind } from "./judgment";
-import { JUDGMENT_COLOR, laneCenterX } from "./playfield";
+import type { GameEvent } from "./engine";
+import { JUDGMENT_COLOR, LANES, laneCenterX } from "./playfield";
+import { SpritePool } from "./spritePool";
 import type { EffectTextures } from "./textures";
 
 type BurstStyle = {
   sparks: number;
-  /** 번갈아 쓰는 스파크 색 */
+  /** 번갈아 쓰는 스파크 색. 비어 있으면 레인 색을 쓴다. */
   sparkColors: readonly number[];
   sparkSize: number;
   sparkSpeed: number;
-  ring: { radius: number; durationSec: number; alpha: number } | null;
+  /** 색이 없으면 레인 색을 쓴다. */
+  ring: { radius: number; durationSec: number; alpha: number; color?: number } | null;
   flashSec: number;
 };
 
 /** MISS는 파티클 없이 레인 하단 플래시로만 표시한다. */
-type BurstKind = Exclude<JudgmentKind, "miss">;
+type BurstKind = Exclude<GameEvent["kind"], "miss">;
 
 const BURST: Record<BurstKind, BurstStyle> = {
   perfect: {
@@ -23,7 +23,7 @@ const BURST: Record<BurstKind, BurstStyle> = {
     sparkColors: [0xffffff, 0x38e8ff, 0xa5f6ff],
     sparkSize: 1,
     sparkSpeed: 1,
-    ring: { radius: 70, durationSec: 0.34, alpha: 1 },
+    ring: { radius: 70, durationSec: 0.34, alpha: 1, color: JUDGMENT_COLOR.perfect },
     flashSec: 0.16,
   },
   good: {
@@ -31,7 +31,7 @@ const BURST: Record<BurstKind, BurstStyle> = {
     sparkColors: [0xfbbf24, 0xfde68a],
     sparkSize: 0.8,
     sparkSpeed: 0.7,
-    ring: { radius: 48, durationSec: 0.22, alpha: 0.7 },
+    ring: { radius: 48, durationSec: 0.22, alpha: 0.7, color: JUDGMENT_COLOR.good },
     flashSec: 0,
   },
   bad: {
@@ -41,6 +41,22 @@ const BURST: Record<BurstKind, BurstStyle> = {
     sparkSpeed: 0.45,
     ring: null,
     flashSec: 0,
+  },
+  tick: {
+    sparks: 6,
+    sparkColors: [],
+    sparkSize: 0.7,
+    sparkSpeed: 0.6,
+    ring: { radius: 40, durationSec: 0.2, alpha: 0.6 },
+    flashSec: 0,
+  },
+  complete: {
+    sparks: 14,
+    sparkColors: [0xffffff],
+    sparkSize: 0.9,
+    sparkSpeed: 0.85,
+    ring: { radius: 62, durationSec: 0.3, alpha: 0.9 },
+    flashSec: 0.2,
   },
 };
 
@@ -68,39 +84,43 @@ const VARIANTS = Array.from({ length: VARIANT_COUNT }, () => Array.from({ length
 
 /**
  * 히트 버스트. 모양을 판정 시각부터 지난 시간으로 계산하므로 쌓이는 상태가 없고 일시정지하면 함께 멈춘다.
- * 스프라이트는 풀에서 재사용하며, 풀 크기는 컨트롤러가 보관하는 판정 수로 제한된다.
+ * 풀 크기는 컨트롤러가 보관하는 이벤트 수로 제한된다.
  */
 export class HitEffects {
-  readonly root = new Container();
-  private readonly pool: Sprite[] = [];
+  private readonly pool = new SpritePool("add");
   private readonly textures: EffectTextures;
-  private used = 0;
 
   constructor(textures: EffectTextures) {
     this.textures = textures;
   }
 
-  update(events: readonly JudgmentEvent[], time: number, lineY: number) {
-    this.used = 0;
+  get root() {
+    return this.pool.root;
+  }
+
+  update(events: readonly GameEvent[], time: number, lineY: number) {
+    this.pool.begin();
     for (const event of events) {
       if (event.kind !== "miss") this.drawBurst(event, event.kind, Math.max(0, time - event.at), lineY);
     }
-    for (let i = this.used; i < this.pool.length; i += 1) this.pool[i].visible = false;
+    this.pool.end();
   }
 
-  private drawBurst({ lane, at }: JudgmentEvent, kind: BurstKind, age: number, lineY: number) {
+  private drawBurst({ lane, at }: GameEvent, kind: BurstKind, age: number, lineY: number) {
     const style = BURST[kind];
     const x = laneCenterX(lane);
+    const laneColor = LANES[lane].color;
 
     if (age < style.flashSec) {
-      const flash = this.take(this.textures.glow, 0xffffff, 1 - age / style.flashSec);
+      const flash = this.pool.take(this.textures.glow, 0xffffff, 1 - age / style.flashSec);
       flash.position.set(x, lineY);
       flash.setSize(150, 70);
     }
 
     if (style.ring && age < style.ring.durationSec) {
       const progress = age / style.ring.durationSec;
-      const ring = this.take(this.textures.ring, JUDGMENT_COLOR[kind], style.ring.alpha * (1 - progress ** 2));
+      const alpha = style.ring.alpha * (1 - progress ** 2);
+      const ring = this.pool.take(this.textures.ring, style.ring.color ?? laneColor, alpha);
       ring.position.set(x, lineY);
       ring.setSize(2 * style.ring.radius * (0.25 + 0.75 * (1 - (1 - progress) ** 3)));
     }
@@ -114,28 +134,12 @@ export class HitEffects {
       const speedX = vx * decay * style.sparkSpeed;
       const speedY = vy * decay * style.sparkSpeed + GRAVITY * age;
       const size = baseSize * style.sparkSize;
-      const color = style.sparkColors[i % style.sparkColors.length];
-      const spark = this.take(this.textures.glow, color, 1 - (age / lifeSec) ** 2);
+      const color = style.sparkColors[i % style.sparkColors.length] ?? laneColor;
+      const spark = this.pool.take(this.textures.glow, color, 1 - (age / lifeSec) ** 2);
       spark.position.set(x + vx * travel, lineY + vy * travel + (GRAVITY * age * age) / 2);
       spark.rotation = Math.atan2(speedY, speedX);
       // 빠를수록 진행 방향으로 길어진다.
       spark.setSize(size + Math.hypot(speedX, speedY) * 0.035, size);
     }
-  }
-
-  private take(texture: Texture, tint: number, alpha: number) {
-    let sprite = this.pool[this.used];
-    if (!sprite) {
-      sprite = new Sprite({ anchor: 0.5, blendMode: "add" });
-      this.pool.push(sprite);
-      this.root.addChild(sprite);
-    }
-    this.used += 1;
-    sprite.texture = texture;
-    sprite.tint = tint;
-    sprite.alpha = alpha;
-    sprite.rotation = 0;
-    sprite.visible = true;
-    return sprite;
   }
 }

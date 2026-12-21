@@ -1,9 +1,15 @@
 import { CanvasSource, Texture } from "pixi.js";
-import { NOTE_HEIGHT, NOTE_WIDTH } from "./playfield";
+import { BODY_WIDTH, NOTE_HEIGHT, NOTE_WIDTH } from "./playfield";
 
 /** 고해상도 화면에서도 흐려지지 않게 두 배로 그린다. */
 const SCALE = 2;
 const NOTE_GLOW = 12;
+const BODY_GLOW = 6;
+const BODY_FILL_ALPHA = 0.34;
+const BODY_EDGE = 2;
+/** 몸통 꼬리 텍스처의 높이. 꼬리 끝선과 둥근 모서리가 들어간다. */
+export const TAIL_HEIGHT = 12;
+const TAIL_RADIUS = 5;
 
 type Stops = ReadonlyArray<[offset: number, alpha: number]>;
 
@@ -58,6 +64,36 @@ export function createNoteTexture(color: number) {
   });
 }
 
+/**
+ * 롱노트 몸통의 세로 조각. 반투명한 면의 좌우에 네온 엣지와 바깥 글로우를 둔다.
+ * 위아래로 늘여 쓰는 조각과, 위쪽을 닫는 꼬리 조각의 단면이 같아서 이어 붙여도 티가 나지 않는다.
+ */
+function createBodyTexture(hasTail: boolean) {
+  const width = BODY_WIDTH + BODY_GLOW * 2;
+  return drawTexture(width, TAIL_HEIGHT, (context) => {
+    const drawOutline = (inset: number) => {
+      const top = hasTail ? inset : -TAIL_HEIGHT;
+      context.beginPath();
+      context.roundRect(
+        BODY_GLOW + inset,
+        top,
+        BODY_WIDTH - inset * 2,
+        TAIL_HEIGHT * 3,
+        hasTail ? TAIL_RADIUS - inset : 0,
+      );
+    };
+    drawOutline(0);
+    context.fillStyle = `rgba(255, 255, 255, ${BODY_FILL_ALPHA})`;
+    context.fill();
+    drawOutline(BODY_EDGE / 2);
+    context.lineWidth = BODY_EDGE;
+    context.strokeStyle = "#fff";
+    context.shadowColor = "#fff";
+    context.shadowBlur = BODY_GLOW * SCALE * 0.7;
+    context.stroke();
+  });
+}
+
 /** 흰색으로 그리고, 색은 스프라이트의 tint로 입힌다. */
 export function createEffectTextures() {
   return {
@@ -65,6 +101,8 @@ export function createEffectTextures() {
     rise: drawLinear([[0, 0], [0.5, 0.18], [1, 1]], 128),
     /** 가운데가 밝은 가로 띠 */
     band: drawLinear([[0, 0], [0.3, 0.12], [0.5, 1], [0.7, 0.12], [1, 0]], 48),
+    body: createBodyTexture(false),
+    tail: createBodyTexture(true),
     ring: drawRadial([[0, 0], [0.72, 0], [0.86, 0.3], [0.91, 1], [0.95, 0.9], [1, 0]], 64),
     glow: drawRadial([[0, 1], [0.25, 0.6], [0.6, 0.14], [1, 0]], 32),
   };

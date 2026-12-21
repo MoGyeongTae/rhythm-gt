@@ -29,10 +29,15 @@ export function calcAccuracy(counts: JudgmentCounts) {
   return judged === 0 ? 100 : weightedSum(counts) / judged;
 }
 
-export function calcScore(counts: JudgmentCounts, maxCombo: number, totalNotes: number) {
+export function calcScore(
+  counts: JudgmentCounts,
+  totalNotes: number,
+  maxCombo: number,
+  maxPossibleCombo: number,
+) {
   if (totalNotes === 0) return 0;
   const judgment = weightedSum(counts) / (100 * totalNotes);
-  const combo = maxCombo / totalNotes;
+  const combo = maxCombo / maxPossibleCombo;
   return Math.round(MAX_SCORE * (JUDGMENT_SHARE * judgment + (1 - JUDGMENT_SHARE) * combo));
 }
 
