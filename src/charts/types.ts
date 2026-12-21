@@ -63,6 +63,10 @@ export type Song = {
   durationSec: number;
   jacket: Jacket;
   audio: AudioSource;
+  /** 곡 선택 화면에서 들려줄 구간의 시작(초). 없으면 처음부터 들려준다. */
+  previewStartSec?: number;
+  /** 들려줄 길이(초). 없으면 12초다. */
+  previewDurationSec?: number;
   /** 화면에 보이는 순서 */
   charts: Chart[];
 };

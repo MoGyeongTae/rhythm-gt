@@ -9,6 +9,7 @@
     "type": "file",
     "url": "/music.mp3"
   },
+  "previewStartSec": 14.38,
   "charts": [
     {
       "id": "NORMAL",

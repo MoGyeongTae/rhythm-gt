@@ -5,6 +5,13 @@ import { createTick, renderSynth } from "./synth";
 const RESYNC_SEC = 0.03;
 /** 디코딩한 음원은 곡마다 수십 MB이므로 최근에 쓴 것만 남긴다. */
 const MAX_CACHED_BUFFERS = 2;
+const FADE_IN_SEC = 0.4;
+const FADE_OUT_SEC = 0.8;
+
+/** 음원을 구분하는 값. 채보 전용 음원이 없으면 같은 곡의 채보끼리 같다. */
+export function audioKey(song: Song, chart: Chart) {
+  return JSON.stringify(chart.audio ? [song.id, chart.id] : [song.id]);
+}
 
 /**
  * AudioContext 하나를 만들어 재사용하는 플레이어.
@@ -16,8 +23,8 @@ export class AudioPlayer {
   private tick: AudioBuffer | null = null;
   /** 아직 울리고 있는 타격음 */
   private readonly ticks = new Set<AudioBufferSourceNode>();
-  /** 오래전에 쓴 것부터 들어 있다. */
-  private readonly buffers = new Map<string, AudioBuffer>();
+  /** 받는 중인 음원도 들어 있다. 오래전에 요청한 것부터 들어 있다. */
+  private readonly buffers = new Map<string, Promise<AudioBuffer>>();
   private startAt = 0;
   private anchor: { context: number; wall: number; raw: number } | null = null;
 
@@ -26,12 +33,17 @@ export class AudioPlayer {
     void this.getContext().resume();
   }
 
-  /** 채보 전용 음원이 없으면 같은 곡의 채보끼리 버퍼를 함께 쓴다. */
+  /** 이미 받았거나 받는 중인 음원은 다시 만들지 않는다. 실패한 음원은 다음에 다시 시도한다. */
   async load(song: Song, chart: Chart): Promise<AudioBuffer> {
-    const key = JSON.stringify(chart.audio ? [song.id, chart.id] : [song.id]);
-    const buffer = this.buffers.get(key) ?? (await this.createBuffer(chart.audio ?? song.audio, song));
+    const key = audioKey(song, chart);
+    const buffer = this.buffers.get(key) ?? this.createBuffer(chart.audio ?? song.audio, song);
     this.remember(key, buffer);
-    return buffer;
+    try {
+      return await buffer;
+    } catch (error) {
+      if (this.buffers.get(key) === buffer) this.buffers.delete(key);
+      throw error;
+    }
   }
 
   /** leadInSec 뒤에 재생을 시작하고 그 시점을 곡 시각 0으로 삼는다. */
@@ -44,6 +56,44 @@ export class AudioPlayer {
     this.startAt = context.currentTime + leadInSec;
     this.source.start(this.startAt);
     this.resume();
+  }
+
+  /**
+   * 구간을 페이드와 함께 되풀이한다. 곡 시각은 건드리지 않고, play나 stop을 부르면 바로 끝난다.
+   * onStart는 컨텍스트가 실제로 돌기 시작하면 한 번 부른다.
+   */
+  loop(buffer: AudioBuffer, clip: { startSec: number; durationSec: number }, onStart: () => void) {
+    const context = this.getContext();
+    this.stopSource();
+    const fadeInSec = Math.min(FADE_IN_SEC, clip.durationSec / 3);
+    const fadeOutSec = Math.min(FADE_OUT_SEC, clip.durationSec / 3);
+
+    const playOnce = () => {
+      const startAt = context.currentTime;
+      const endAt = startAt + clip.durationSec;
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0, startAt);
+      gain.gain.linearRampToValueAtTime(1, startAt + fadeInSec);
+      gain.gain.setValueAtTime(1, endAt - fadeOutSec);
+      gain.gain.linearRampToValueAtTime(0, endAt);
+      gain.connect(context.destination);
+
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(gain);
+      source.onended = () => {
+        gain.disconnect();
+        if (this.source === source) playOnce();
+      };
+      source.start(startAt, clip.startSec, clip.durationSec);
+      this.source = source;
+      return source;
+    };
+
+    const first = playOnce();
+    void context.resume().then(() => {
+      if (this.source === first) onStart();
+    });
   }
 
   /**
@@ -120,7 +170,7 @@ export class AudioPlayer {
   }
 
   /** 가장 최근에 쓴 것으로 올리고, 넘친 만큼 오래된 것부터 버린다. */
-  private remember(key: string, buffer: AudioBuffer) {
+  private remember(key: string, buffer: Promise<AudioBuffer>) {
     this.buffers.delete(key);
     this.buffers.set(key, buffer);
     for (const oldest of this.buffers.keys()) {
@@ -130,18 +180,12 @@ export class AudioPlayer {
   }
 
   private async createBuffer(source: AudioSource, song: Song) {
-    switch (source.type) {
-      case "synth":
-        return renderSynth(source.score, song);
-      case "file":
-        return this.decode(await fetchBytes(source.url));
-      case "blob":
-        return this.decode(await (await source.load()).arrayBuffer());
-    }
-  }
-
-  private decode(bytes: ArrayBuffer) {
-    return this.getContext().decodeAudioData(bytes);
+    if (source.type === "synth") return renderSynth(source.score, song);
+    // 받는 동안 dispose해도 컨텍스트를 새로 만들지 않도록 먼저 잡아 둔다.
+    const context = this.getContext();
+    const bytes =
+      source.type === "file" ? await fetchBytes(source.url) : await (await source.load()).arrayBuffer();
+    return context.decodeAudioData(bytes);
   }
 
   private stopTicks() {

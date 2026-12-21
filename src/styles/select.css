@@ -12,6 +12,7 @@
 }
 
 .select-list {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
 }
@@ -23,8 +24,14 @@
   line-height: 1.2;
 }
 
-.select ol {
+/* 세 곡 높이까지만 늘고 그 뒤로는 안에서 스크롤한다. 곡 수가 달라도 아래의 설정은 움직이지 않는다. */
+.tracks {
+  max-height: 266px;
+  overflow: hidden auto;
   border-top: 1px solid var(--hairline);
+  overscroll-behavior: contain;
+  scrollbar-color: var(--hairline) transparent;
+  scrollbar-width: thin;
 }
 
 .track {
@@ -47,6 +54,16 @@
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.15;
+  overflow: hidden;
+  padding-right: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 스크롤 상자에 바깥쪽 외곽선이 잘리지 않게 안쪽에 그린다. */
+.track:focus-visible,
+.tabs button:focus-visible {
+  outline-offset: -2px;
 }
 
 .track:hover:enabled,
@@ -62,11 +79,80 @@
   font-weight: 700;
 }
 
+/* 번호와 제목 사이의 빈칸에 띄워 제목과 열이 밀리지 않는다. */
+.track-index {
+  position: relative;
+}
+
+.equalizer {
+  position: absolute;
+  bottom: 5px;
+  left: 22px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.equalizer i {
+  width: 3px;
+  height: 100%;
+  background: var(--accent);
+  scale: 1 0.4;
+  transform-origin: bottom;
+}
+
+.equalizer i:nth-child(2) {
+  scale: 1 1;
+}
+
+.equalizer i:nth-child(3) {
+  scale: 1 0.65;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .equalizer i {
+    animation: equalizer 420ms ease-in-out infinite alternate;
+  }
+
+  .equalizer i:nth-child(2) {
+    animation-duration: 310ms;
+  }
+
+  .equalizer i:nth-child(3) {
+    animation-duration: 530ms;
+  }
+}
+
+@keyframes equalizer {
+  from {
+    scale: 1 0.25;
+  }
+
+  to {
+    scale: 1 1;
+  }
+}
+
 .settings {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 24px 48px;
   margin-top: 32px;
+}
+
+/* 토글 세 개를 한 줄에 둔다. 이름이 가장 긴 가운데 칸은 줄지 않는다. */
+.settings-toggles {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1fr);
+  gap: 16px 24px;
+}
+
+@container (max-width: 470px) {
+  .settings-toggles {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .key-slots {
@@ -209,6 +295,7 @@
   aspect-ratio: 1;
   border: 1px solid var(--hairline);
   background: var(--sunken);
+  object-fit: cover;
 }
 
 .jacket-line {
@@ -229,19 +316,23 @@
   fill: var(--accent);
 }
 
+/* 테두리에 버튼을 겹치면 스크롤 상자가 밑줄을 자르므로, 아래 선을 안쪽 그림자로 그리고 그 위에 겹친다. */
 .tabs {
   display: flex;
   gap: 24px;
   margin-top: 20px;
-  border-bottom: 1px solid var(--hairline);
+  overflow-x: auto;
+  box-shadow: inset 0 -1px var(--hairline);
+  scrollbar-width: none;
 }
 
 .tabs button {
-  margin-bottom: -1px;
+  flex: none;
   padding: 10px 0;
   border-bottom: 2px solid transparent;
   color: var(--muted);
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .tabs button span {
@@ -275,12 +366,20 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .tracks {
+    max-height: 234px;
+  }
+
   .track {
-    grid-template-columns: 36px minmax(0, 1fr) 72px 36px;
+    grid-template-columns: 36px minmax(0, 1fr) 72px 40px;
   }
 
   .track-title {
     font-size: 24px;
+  }
+
+  .equalizer {
+    left: 20px;
   }
 
   .settings {

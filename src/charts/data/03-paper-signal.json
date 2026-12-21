@@ -98,6 +98,7 @@
       ]
     }
   },
+  "previewStartSec": 19.2,
   "charts": [
     {
       "id": "NORMAL",

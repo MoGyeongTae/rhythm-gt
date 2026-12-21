@@ -1,7 +1,12 @@
+import { useLayoutEffect, useRef } from "react";
 import { calcRank, formatAccuracy } from "../../game/engine/scoring";
 import { useGameStore, useSelection } from "../../store/gameStore";
 import { recordKey, useRecordStore, type BestRecord } from "../../store/recordStore";
+import { revealInside } from "../../utils/scroll";
 import { Jacket } from "./Jacket";
+
+/** 옆에 난이도가 더 있다는 것이 보이도록 남기는 폭 */
+const TAB_PEEK_PX = 48;
 
 function formatRank({ accuracy, mark }: BestRecord) {
   const rank = calcRank(accuracy, mark);
@@ -13,6 +18,14 @@ export function SongDetail({ onStart }: { onStart: () => void }) {
   const { isLoading, error, selectChart } = useGameStore();
   const records = useRecordStore((state) => state.records);
 
+  const tabsRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const tabs = tabsRef.current;
+    const selected = tabs?.querySelector('[aria-pressed="true"]');
+    if (tabs && selected) revealInside(tabs, selected, TAB_PEEK_PX);
+  }, [song, chart]);
+
   if (!song) return null;
   const best = chart && records[recordKey(song, chart)];
 
@@ -20,7 +33,7 @@ export function SongDetail({ onStart }: { onStart: () => void }) {
     <section className="select-detail" aria-label="선택한 곡">
       <Jacket song={song} />
 
-      <div className="tabs" role="group" aria-label="난이도">
+      <div ref={tabsRef} className="tabs" role="group" aria-label="난이도">
         {song.charts.map((item) => (
           <button
             key={item.id}

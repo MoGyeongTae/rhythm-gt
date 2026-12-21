@@ -5,6 +5,7 @@ import { useRecordStore } from "../store/recordStore";
 import { useSettingsStore } from "../store/settingsStore";
 import { GameSession, type GameEvent } from "./engine/engine";
 import { barLineTimes, resolveTimingPoints } from "./engine/timing";
+import { Previewer } from "./previewer";
 import { LANES } from "./render/playfield";
 
 const LEAD_IN_SEC = 1.5;
@@ -25,6 +26,7 @@ const NO_BAR_LINES: readonly number[] = [];
 /** 오디오 시각, 판정 세션, 화면 상태를 잇는다. React 밖에서 한 판의 진행을 맡는다. */
 class GameController {
   private readonly player = new AudioPlayer();
+  readonly previewer = new Previewer(this.player);
   private round: ActiveRound | null = null;
   private frameId = 0;
   /** 로딩 중에 취소하면 이전 요청의 결과를 버린다. */
@@ -56,7 +58,8 @@ class GameController {
     return this.songTime - useSettingsStore.getState().offsetMs / 1000;
   }
 
-  async start() {
+  /** 음원과 플레이 화면이 모두 준비된 뒤에 시작하므로 소리가 화면보다 먼저 나지 않는다. */
+  async start(loadScreen: () => Promise<void>) {
     const { screen, isLoading } = useGameStore.getState();
     if (isLoading || screen !== "select") return;
     // 여기서 정한 곡과 채보로 시작한다. 로딩하는 동안 목록이나 선택이 바뀌어도 따라가지 않는다.
@@ -65,19 +68,27 @@ class GameController {
     this.loadToken += 1;
     const token = this.loadToken;
     useGameStore.setState({ isLoading: true, error: null });
+    this.previewer.stop();
+
+    let message = "음원을 불러오지 못했습니다. 다시 시도하세요.";
+    const loadScreenOrExplain = async () => {
+      try {
+        await loadScreen();
+      } catch (error) {
+        message = "플레이 화면을 불러오지 못했습니다. 다시 시도하세요.";
+        throw error;
+      }
+    };
 
     try {
       this.player.unlock();
-      const buffer = await this.player.load(song, chart);
+      const [buffer] = await Promise.all([this.player.load(song, chart), loadScreenOrExplain()]);
       if (token === this.loadToken) this.begin({ song, chart }, buffer);
     } catch (error) {
       if (token !== this.loadToken) return;
       console.warn(error);
       this.player.stop();
-      useGameStore.setState({
-        isLoading: false,
-        error: "음원을 불러오지 못했습니다. 다시 시도하세요.",
-      });
+      useGameStore.setState({ isLoading: false, error: message });
     }
   }
 
@@ -148,6 +159,7 @@ class GameController {
   }
 
   dispose() {
+    this.previewer.stop();
     this.exit();
     this.player.dispose();
   }
