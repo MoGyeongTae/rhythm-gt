@@ -2,15 +2,19 @@ import { Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { useGameStore } from "../store/gameStore";
 import { useSettingsStore } from "../store/settingsStore";
 import { controller } from "./controller";
-import type { JudgmentEvent } from "./engine";
+import { isLong, type GameEvent, type SessionNote } from "./engine";
 import { HitEffects } from "./hitEffects";
 import type { JudgmentKind } from "./judgment";
 import {
   BAR_LINE_BEATS,
+  BODY_WIDTH,
   COLOR,
   FONT_FAMILY,
   JUDGE_LINE_HEIGHT,
   JUDGMENT_COLOR,
+  KEYCAP_SIZE,
+  KEYCAP_TOP,
+  KEYCAP_Y,
   KEY_AREA_HEIGHT,
   LANES,
   LANE_WIDTH,
@@ -22,13 +26,12 @@ import {
   laneCenterX,
   noteCenterY,
 } from "./playfield";
-import { createEffectTextures, createNoteTexture } from "./textures";
+import { SpritePool } from "./spritePool";
+import { createEffectTextures, createNoteTexture, TAIL_HEIGHT } from "./textures";
 
 const SEPARATOR_ALPHA = 0.18;
 const BAR_LINE_ALPHA = 0.16;
-const KEYCAP_SIZE = 64;
 const KEYCAP_RADIUS = 6;
-const KEYCAP_Y = KEY_AREA_HEIGHT / 2 + 6;
 const KEYCAP_TRAVEL = 3;
 const BEAM_HEIGHT = 420;
 const BEAM_ALPHA = 0.5;
@@ -42,6 +45,12 @@ const LABEL_POP_SCALE: Record<JudgmentKind, number> = { perfect: 0.35, good: 0.1
 const COMBO_ALPHA = 0.28;
 const COMBO_BOUNCE_SEC = 0.15;
 const COMBO_BOUNCE_SCALE = 0.15;
+/** 놓친 롱노트. 레인 색 대신 채도를 뺀 색을 쓴다. */
+const LOST_COLOR = 0x9aa6c4;
+const LOST_ALPHA = 0.25;
+const BODY_ALPHA = 0.8;
+const HOLD_FLICKER_HZ = 9;
+
 /** 이 오차(ms)까지는 FAST / SLOW를 표시하지 않는다. */
 const FAST_SLOW_THRESHOLD_MS = 25;
 
@@ -63,6 +72,10 @@ function createLabel(text: string, fontSize: number, color: number) {
   return label;
 }
 
+function isJudgment(event: GameEvent): event is GameEvent & { kind: JudgmentKind } {
+  return event.kind !== "tick" && event.kind !== "complete";
+}
+
 /** 0에서 1까지 올라갔다가 0으로 돌아온다. 올라갈 때가 더 빠르다. */
 function bounce(progress: number) {
   return progress <= 0 || progress >= 1 ? 0 : Math.sin(Math.PI * progress ** 0.6);
@@ -74,6 +87,7 @@ export class StageView {
 
   private readonly textures = createEffectTextures();
   private readonly noteTextures = LANES.map(({ color }) => createNoteTexture(color));
+  private readonly lostTexture = createNoteTexture(LOST_COLOR);
   private readonly frame = new Graphics();
   private readonly barLineLayer = new Container<Sprite>();
   private readonly beams: Sprite[];
@@ -84,7 +98,10 @@ export class StageView {
   private readonly receptors: Array<{ body: Container; light: Graphics }>;
   private readonly keycaps: Array<{ body: Container; light: Graphics; label: Text }>;
   private readonly missFlashes: Container[];
-  private readonly noteLayer = new Container<Sprite>();
+  private readonly notes = new SpritePool();
+  /** 놓친 노트가 키캡 뒤로 비치지 않게 키캡 상단에서 자른다. */
+  private readonly noteMask = new Graphics();
+  private readonly holdGlows = new SpritePool("add");
   private readonly hitEffects = new HitEffects(this.textures);
   /** 타격 순간에 글자를 새로 래스터하지 않도록 종류마다 미리 만든다. */
   private readonly judgments: Record<JudgmentKind, Text> = {
@@ -137,6 +154,8 @@ export class StageView {
       text.alpha = COMBO_ALPHA;
     }
 
+    this.notes.root.mask = this.noteMask;
+
     this.root.addChild(
       this.frame,
       this.barLineLayer,
@@ -144,7 +163,9 @@ export class StageView {
       this.combo,
       this.comboLabel,
       this.keyArea,
-      this.noteLayer,
+      this.noteMask,
+      this.notes.root,
+      this.holdGlows.root,
       this.hitEffects.root,
       ...Object.values(this.judgments),
       this.fast,
@@ -158,16 +179,19 @@ export class StageView {
     const lineY = judgeLineY(height);
     this.updateBarLines(time, lineY);
     this.updateNotes(time, lineY);
+    this.updateHoldGlows(time, lineY);
     this.updateKeys();
     this.updateMissFlashes(time);
     this.hitEffects.update(controller.events, time, lineY);
-    this.updateJudgment(time, controller.events.at(-1));
+    this.updateJudgment(time, controller.events.findLast(isJudgment));
     this.updateCombo(time);
   }
 
   destroy() {
     this.root.destroy({ children: true });
-    for (const texture of [...Object.values(this.textures), ...this.noteTextures]) texture.destroy(true);
+    for (const texture of [...Object.values(this.textures), ...this.noteTextures, this.lostTexture]) {
+      texture.destroy(true);
+    }
   }
 
   /** 레인 폭을 채우고 아래로 갈수록 밝아지는 빛. 아래 끝이 y = 0이다. */
@@ -219,6 +243,10 @@ export class StageView {
       this.frame.rect(x, 0, 1, height).fill({ color: COLOR.line, alpha: SEPARATOR_ALPHA });
     }
 
+    this.noteMask
+      .clear()
+      .rect(-STAGE_BLEED, 0, STAGE_WIDTH + STAGE_BLEED * 2, lineY + KEYCAP_TOP)
+      .fill(0xffffff);
     for (const beam of this.beams) beam.y = lineY;
     this.keyArea.y = lineY;
     this.combo.y = lineY * 0.38;
@@ -256,27 +284,84 @@ export class StageView {
   private updateNotes(time: number, lineY: number) {
     const { session } = controller;
     const { speed } = useSettingsStore.getState();
-    const sprites = this.noteLayer.children;
-    let used = 0;
-
+    this.notes.begin();
     if (session) {
-      for (let i = session.firstPending; i < session.notes.length; i += 1) {
+      for (let i = session.firstActive; i < session.notes.length; i += 1) {
         const note = session.notes[i];
         const y = noteCenterY(note.time, time, lineY, speed);
         if (y < -NOTE_HEIGHT) break;
-        if (note.judgment !== null) continue;
-
-        if (!sprites[used]) this.noteLayer.addChild(new Sprite({ anchor: 0.5 }));
-        const sprite = sprites[used];
-        sprite.texture = this.noteTextures[note.lane];
-        sprite.position.set(laneCenterX(note.lane), y);
-        // 판정선을 지난 노트는 MISS가 확정될 때까지 흐려진다.
-        sprite.alpha = y > lineY ? Math.max(0.15, 1 - (y - lineY) / KEY_AREA_HEIGHT) : 1;
-        sprite.visible = true;
-        used += 1;
+        if (note.state === "completed") continue;
+        if (isLong(note)) this.drawLongNote(note, time, lineY, speed);
+        else if (note.state === "pending") this.drawHead(note, y, lineY);
       }
     }
-    for (let i = used; i < sprites.length; i += 1) sprites[i].visible = false;
+    this.notes.end();
+  }
+
+  private drawHead(note: SessionNote, y: number, lineY: number) {
+    const isLost = note.judgment === "miss";
+    const texture = isLost ? this.lostTexture : this.noteTextures[note.lane];
+    // 판정선을 지난 노트는 MISS가 확정될 때까지 흐려진다.
+    const alpha = y > lineY ? Math.max(0.15, 1 - (y - lineY) / KEY_AREA_HEIGHT) : 1;
+    this.notes.take(texture, 0xffffff, isLost ? LOST_ALPHA : alpha).position.set(laneCenterX(note.lane), y);
+  }
+
+  /**
+   * 몸통은 채보 시각으로만 위치를 구하고 지나간 부분을 잘라 낸다.
+   * 누르는 동안에는 판정선에서 잘리므로, 머리를 일찍 누르면 머리가 판정선에 닿을 때부터 깎이고
+   * 늦게 누르면 판정선 아래로 나온 부분만 사라진다.
+   */
+  private drawLongNote(note: SessionNote, time: number, lineY: number, speed: number) {
+    const x = laneCenterX(note.lane);
+    const headY = noteCenterY(note.time, time, lineY, speed);
+    const top = noteCenterY(note.endTime, time, lineY, speed);
+    const isHolding = note.state === "holding";
+    let bottom = headY;
+    if (isHolding) bottom = Math.min(headY, lineY);
+    if (note.droppedAt !== null) {
+      bottom = Math.min(headY, noteCenterY(note.droppedAt, time, lineY, speed));
+    }
+
+    const height = bottom - top;
+    if (height > 0) {
+      if (note.judgment === "miss") {
+        const body = this.notes.take(Texture.WHITE, LOST_COLOR, LOST_ALPHA);
+        body.setSize(BODY_WIDTH, height);
+        body.position.set(x, top + height / 2);
+      } else {
+        const { color } = LANES[note.lane];
+        // 재개한 뒤 아직 다시 누르지 않은 동안은 누르는 중으로 보이지 않게 한다.
+        const alpha = isHolding && note.graceUntil === null ? 1 : BODY_ALPHA;
+        const tailHeight = Math.min(TAIL_HEIGHT, height);
+        const tail = this.notes.take(this.textures.tail, color, alpha);
+        tail.height = tailHeight;
+        tail.position.set(x, top + tailHeight / 2);
+        if (height > tailHeight) {
+          const body = this.notes.take(this.textures.body, color, alpha);
+          body.height = height - tailHeight;
+          body.position.set(x, top + tailHeight + body.height / 2);
+        }
+      }
+    }
+    // 누른 머리는 판정선에 닿으면 사라지고 지속 글로우가 이어받는다.
+    if (bottom === headY && !(isHolding && headY >= lineY)) this.drawHead(note, headY, lineY);
+  }
+
+  /** 누르고 있는 롱노트의 판정선 빛. 곡 시각으로 흔들려 일시정지하면 함께 멈춘다. */
+  private updateHoldGlows(time: number, lineY: number) {
+    this.holdGlows.begin();
+    for (const hold of controller.session?.holds ?? []) {
+      if (!hold || hold.graceUntil !== null) continue;
+      const x = laneCenterX(hold.lane);
+      const flicker = 0.85 + 0.15 * Math.sin(2 * Math.PI * HOLD_FLICKER_HZ * time);
+      const halo = this.holdGlows.take(this.textures.glow, LANES[hold.lane].color, flicker);
+      halo.setSize(LANE_WIDTH * 1.5, 96);
+      halo.position.set(x, lineY);
+      const core = this.holdGlows.take(this.textures.glow, 0xffffff, flicker);
+      core.setSize(LANE_WIDTH, 26);
+      core.position.set(x, lineY);
+    }
+    this.holdGlows.end();
   }
 
   private updateKeys() {
@@ -306,7 +391,7 @@ export class StageView {
     }
   }
 
-  private updateJudgment(time: number, latest: JudgmentEvent | undefined) {
+  private updateJudgment(time: number, latest: (GameEvent & { kind: JudgmentKind }) | undefined) {
     for (const label of Object.values(this.judgments)) label.visible = false;
     this.fast.visible = false;
     this.slow.visible = false;
@@ -334,8 +419,8 @@ export class StageView {
     this.comboLabel.visible = visible;
     if (!visible) return;
 
-    // 콤보가 있으면 마지막 판정이 곧 콤보가 늘어난 순간이다. 매번 1.0부터 계산해 크기가 쌓이지 않는다.
-    const age = time - (controller.events.at(-1)?.at ?? 0);
+    // 콤보가 있으면 완주를 뺀 마지막 이벤트가 곧 콤보가 늘어난 순간이다. 매번 1.0부터 계산해 크기가 쌓이지 않는다.
+    const age = time - (controller.events.findLast(({ kind }) => kind !== "complete")?.at ?? 0);
     this.combo.text = String(combo);
     this.combo.scale.set(1 + COMBO_BOUNCE_SCALE * bounce(age / COMBO_BOUNCE_SEC));
   }

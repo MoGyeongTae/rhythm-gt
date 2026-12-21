@@ -44,9 +44,16 @@ export const STAGE_BLEED = 24;
 export const LANE_WIDTH = STAGE_WIDTH / LANES.length;
 export const NOTE_WIDTH = LANE_WIDTH * 0.84;
 export const NOTE_HEIGHT = 18;
+/** 롱노트 몸통의 폭 */
+export const BODY_WIDTH = LANE_WIDTH * 0.66;
 export const JUDGE_LINE_HEIGHT = 2;
 /** 판정선 중앙에서 화면 아래까지. 키캡이 들어간다. */
 export const KEY_AREA_HEIGHT = 132;
+export const KEYCAP_SIZE = 64;
+/** 판정선 중앙에서 키캡 중심까지 */
+export const KEYCAP_Y = KEY_AREA_HEIGHT / 2 + 6;
+/** 판정선 중앙에서 키캡 상단까지. 노트는 이 아래로 보이지 않는다. */
+export const KEYCAP_TOP = KEYCAP_Y - KEYCAP_SIZE / 2;
 
 /** 마디선 간격(박) */
 export const BAR_LINE_BEATS = 2;

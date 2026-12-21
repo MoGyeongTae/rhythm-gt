@@ -38,7 +38,7 @@ export function PlayScreen() {
       const lane = laneFromCode(event.code);
       if (lane !== null) controller.release(lane);
     };
-    const onBlur = () => controller.releaseAll();
+    const onBlur = () => controller.blur();
     const onVisibilityChange = () => {
       if (document.hidden) controller.pause();
     };

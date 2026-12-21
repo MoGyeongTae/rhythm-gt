@@ -1,5 +1,5 @@
 import type { ChartNote, Lane } from "../charts/types";
-import { diffMs, judgeTiming, MISS_WINDOW_MS, type JudgmentKind } from "./judgment";
+import { diffMs, GOOD_WINDOW_MS, judgeTiming, MISS_WINDOW_MS, type JudgmentKind } from "./judgment";
 import {
   calcAccuracy,
   calcRank,
@@ -9,16 +9,39 @@ import {
   type Rank,
 } from "./scoring";
 
+/** 롱노트를 누르고 있는 동안 콤보가 오르는 간격(박) */
+const TICK_BEATS = 0.5;
+/** 끝까지 이 시간(ms) 이하로 남았을 때 떼면 끝까지 누른 것으로 본다. */
+export const RELEASE_WINDOW_MS = GOOD_WINDOW_MS;
+
+/**
+ * pending: 아직 치지 않음. holding: 롱노트를 누르는 중.
+ * completed: 단타를 맞혔거나 롱노트를 끝까지 누름. missed: 머리를 놓침. dropped: 롱노트를 중간에 뗌.
+ */
+export type NoteState = "pending" | "holding" | "completed" | "missed" | "dropped";
+
 export type SessionNote = {
   readonly time: number;
   readonly lane: Lane;
+  /** 롱노트가 끝나는 시각. 단타는 time과 같다. */
+  readonly endTime: number;
+  readonly tickCount: number;
+  state: NoteState;
+  /** 확정된 판정. 롱노트는 머리 판정이고, 중간에 떼면 miss로 바뀐다. */
   judgment: JudgmentKind | null;
+  /** 지금까지 받은 틱 수 */
+  ticks: number;
+  /** 일시정지에서 돌아왔는데 키가 떨어져 있을 때 다시 눌러야 하는 기한. 누르고 있으면 null. */
+  graceUntil: number | null;
+  /** 롱노트를 놓친 시각. 이보다 앞의 몸통은 이미 지나갔다. */
+  droppedAt: number | null;
 };
 
-export type JudgmentEvent = {
-  kind: JudgmentKind;
+export type GameEvent = {
+  /** tick: 롱노트 유지로 콤보 증가. complete: 롱노트 완주. 나머지는 노트 판정. */
+  kind: JudgmentKind | "tick" | "complete";
   lane: Lane;
-  /** 판정된 채보 시각(초) */
+  /** 일어난 채보 시각(초) */
   at: number;
   /** 입력 오차(ms). 양수면 늦음. */
   errorMs: number;
@@ -33,80 +56,152 @@ export type SessionStats = {
 };
 
 export type SessionResult = SessionStats & {
-  totalNotes: number;
+  /** 모든 노트를 맞히고 롱노트를 끝까지 눌렀을 때의 콤보 */
+  maxPossibleCombo: number;
   rank: Rank;
   cleared: boolean;
   fullCombo: boolean;
 };
 
+export function isLong(note: SessionNote) {
+  return note.endTime > note.time;
+}
+
+function createNote({ time, lane, duration = 0 }: ChartNote, tickSec: number): SessionNote {
+  return {
+    time,
+    lane,
+    endTime: time + duration,
+    // 채보 시각의 반올림 오차로 마지막 틱이 빠지지 않게 여유를 둔다.
+    tickCount: duration > 0 ? Math.max(1, Math.floor(duration / tickSec + 1e-3)) : 0,
+    state: "pending",
+    judgment: null,
+    ticks: 0,
+    graceUntil: null,
+    droppedAt: null,
+  };
+}
+
 /**
  * 한 판의 판정 상태. 렌더링, 오디오, React를 모르며 시각은 모두 호출자가 초 단위로 넘긴다.
+ *
+ * 노트 하나는 판정 하나로 센다. 롱노트는 머리 판정으로 세고, 중간에 떼면 그 판정을 MISS로 바꾼다.
  */
 export class GameSession {
   readonly notes: readonly SessionNote[];
+  readonly maxPossibleCombo: number;
+  /** 레인별로 누르고 있는 롱노트 */
+  readonly holds: Array<SessionNote | null> = [null, null, null, null];
+  private readonly tickSec: number;
   private readonly counts: JudgmentCounts = { perfect: 0, good: 0, bad: 0, miss: 0 };
   private combo = 0;
   private maxCombo = 0;
-  private judged = 0;
-  /** 이 인덱스 앞의 노트는 모두 판정이 끝났다. */
+  private finished = 0;
+  /** 이 인덱스 앞의 노트는 모두 끝났고 화면에서도 지나갔다. */
   private head = 0;
 
-  constructor(chart: readonly ChartNote[]) {
+  constructor(chart: readonly ChartNote[], bpm: number) {
+    this.tickSec = (60 / bpm) * TICK_BEATS;
     this.notes = chart
-      .map(({ time, lane }) => ({ time, lane, judgment: null }))
+      .map((note) => createNote(note, this.tickSec))
       .sort((a, b) => a.time - b.time || a.lane - b.lane);
+    this.maxPossibleCombo = this.notes.reduce((sum, note) => sum + 1 + note.tickCount, 0);
   }
 
-  /** 아직 판정하지 않은 첫 노트의 인덱스. 렌더러가 탐색을 시작할 위치로도 쓴다. */
-  get firstPending() {
+  /** 아직 지나가지 않은 첫 노트의 인덱스. 렌더러가 탐색을 시작할 위치로도 쓴다. */
+  get firstActive() {
     return this.head;
   }
 
   get isComplete() {
-    return this.judged === this.notes.length;
+    return this.finished === this.notes.length;
   }
 
-  /** 시간을 진행해 300ms 이상 늦은 노트를 MISS로 처리한다. */
-  advance(time: number): JudgmentEvent[] {
-    const missed: JudgmentEvent[] = [];
-    for (let i = this.head; i < this.notes.length; i += 1) {
-      const note = this.notes[i];
-      const errorMs = diffMs(time, note.time);
-      if (errorMs < MISS_WINDOW_MS) break;
-      if (note.judgment === null) missed.push(this.record(note, "miss", time, errorMs));
+  /**
+   * 시간을 진행해 틱, 완주, MISS를 일어난 순서대로 처리한다.
+   * 순서와 시각이 채보로만 정해지므로 호출 간격이 달라도 결과가 같다.
+   */
+  advance(time: number): GameEvent[] {
+    const events: GameEvent[] = [];
+    for (;;) {
+      let next = this.firstPending();
+      let nextAt = next ? next.time + MISS_WINDOW_MS / 1000 : Infinity;
+      for (const hold of this.holds) {
+        if (!hold) continue;
+        const at = this.nextHoldTime(hold);
+        if (at > nextAt) continue;
+        next = hold;
+        nextAt = at;
+      }
+      if (!next || diffMs(time, nextAt) < 0) break;
+
+      if (next.state === "pending") events.push(this.miss(next, nextAt));
+      else if (next.graceUntil !== null) events.push(this.drop(next, nextAt));
+      else if (next.ticks < next.tickCount) events.push(this.tick(next, nextAt));
+      else events.push(this.complete(next, nextAt));
     }
-    this.skipJudged();
-    return missed;
+    this.skipPassed(time);
+    return events;
   }
 
-  /** 레인 입력을 가장 가까운 미판정 노트에 적용한다. 범위 안에 노트가 없으면 null. */
-  press(lane: Lane, time: number): JudgmentEvent | null {
+  /** 레인 입력을 가장 가까운 노트에 적용한다. 유예 중인 롱노트가 있으면 이어서 누른 것으로 본다. */
+  press(lane: Lane, time: number): GameEvent[] {
+    const events = this.advance(time);
+    const hold = this.holds[lane];
+    if (hold) {
+      hold.graceUntil = null;
+      events.push(...this.advance(time));
+      if (this.holds[lane]) return events;
+    }
+
     let nearest: SessionNote | null = null;
     let nearestError = Infinity;
-
     for (let i = this.head; i < this.notes.length; i += 1) {
       const note = this.notes[i];
       const errorMs = diffMs(time, note.time);
       if (errorMs <= -MISS_WINDOW_MS) break;
-      if (note.lane !== lane || note.judgment !== null) continue;
+      if (note.lane !== lane || note.state !== "pending") continue;
       if (Math.abs(errorMs) < Math.abs(nearestError)) {
         nearest = note;
         nearestError = errorMs;
       }
     }
 
-    if (!nearest) return null;
-    const kind = judgeTiming(nearestError);
-    if (!kind) return null;
+    const kind = nearest && judgeTiming(nearestError);
+    if (!nearest || !kind) return events;
 
-    const event = this.record(nearest, kind, time, nearestError);
-    this.skipJudged();
-    return event;
+    nearest.judgment = kind;
+    this.counts[kind] += 1;
+    if (isLong(nearest)) {
+      nearest.state = "holding";
+      this.holds[lane] = nearest;
+    } else {
+      nearest.state = "completed";
+      this.finished += 1;
+    }
+    // BAD와 MISS는 콤보를 끊는다.
+    if (kind === "bad") this.combo = 0;
+    else this.addCombo();
+    events.push({ kind, lane, at: time, errorMs: nearestError });
+    return events;
+  }
+
+  /** 키를 뗀다. 끝까지 150ms 이하로 남았으면 남은 틱까지 받고 완주, 아니면 MISS. */
+  release(lane: Lane, time: number): GameEvent[] {
+    return this.letGo(lane, time, 0);
+  }
+
+  /**
+   * 일시정지 동안 키가 떨어진 롱노트를 바로 MISS로 처리하지 않고 graceSec 안에 다시 누르도록 기다린다.
+   * 그동안 틱은 멈추고, 다시 누르면 지나간 틱을 받는다. 다시 누르기 전에는 기한이 늘어나지 않는다.
+   */
+  loosen(lane: Lane, time: number, graceSec: number): GameEvent[] {
+    return this.letGo(lane, time, graceSec);
   }
 
   stats(): SessionStats {
     return {
-      score: calcScore(this.counts, this.maxCombo, this.notes.length),
+      score: calcScore(this.counts, this.notes.length, this.maxCombo, this.maxPossibleCombo),
       accuracy: calcAccuracy(this.counts),
       combo: this.combo,
       maxCombo: this.maxCombo,
@@ -118,24 +213,88 @@ export class GameSession {
     const stats = this.stats();
     return {
       ...stats,
-      totalNotes: this.notes.length,
+      maxPossibleCombo: this.maxPossibleCombo,
       rank: calcRank(stats.accuracy),
       cleared: stats.accuracy >= CLEAR_ACCURACY,
-      fullCombo: this.notes.length > 0 && this.maxCombo === this.notes.length,
+      fullCombo: this.notes.length > 0 && this.maxCombo === this.maxPossibleCombo,
     };
   }
 
-  private record(note: SessionNote, kind: JudgmentKind, at: number, errorMs: number): JudgmentEvent {
-    note.judgment = kind;
-    this.counts[kind] += 1;
-    this.judged += 1;
-    // BAD와 MISS는 콤보를 끊는다.
-    this.combo = kind === "perfect" || kind === "good" ? this.combo + 1 : 0;
-    this.maxCombo = Math.max(this.maxCombo, this.combo);
-    return { kind, lane: note.lane, at, errorMs };
+  private letGo(lane: Lane, time: number, graceSec: number): GameEvent[] {
+    const events = this.advance(time);
+    const hold = this.holds[lane];
+    if (!hold || hold.graceUntil !== null) return events;
+
+    if (diffMs(hold.endTime, time) <= RELEASE_WINDOW_MS) {
+      while (hold.ticks < hold.tickCount) events.push(this.tick(hold, time));
+      events.push(this.complete(hold, time));
+    } else if (graceSec > 0) {
+      hold.graceUntil = time + graceSec;
+    } else {
+      events.push(this.drop(hold, time));
+    }
+    return events;
   }
 
-  private skipJudged() {
-    while (this.head < this.notes.length && this.notes[this.head].judgment !== null) this.head += 1;
+  private nextHoldTime(hold: SessionNote) {
+    if (hold.graceUntil !== null) return hold.graceUntil;
+    if (hold.ticks === hold.tickCount) return hold.endTime;
+    return Math.min(hold.endTime, hold.time + (hold.ticks + 1) * this.tickSec);
+  }
+
+  private firstPending() {
+    for (let i = this.head; i < this.notes.length; i += 1) {
+      if (this.notes[i].state === "pending") return this.notes[i];
+    }
+    return null;
+  }
+
+  private tick(note: SessionNote, at: number): GameEvent {
+    note.ticks += 1;
+    this.addCombo();
+    return { kind: "tick", lane: note.lane, at, errorMs: 0 };
+  }
+
+  private complete(note: SessionNote, at: number): GameEvent {
+    note.state = "completed";
+    this.holds[note.lane] = null;
+    this.finished += 1;
+    return { kind: "complete", lane: note.lane, at, errorMs: 0 };
+  }
+
+  private miss(note: SessionNote, at: number): GameEvent {
+    note.state = "missed";
+    return this.fail(note, at);
+  }
+
+  private drop(note: SessionNote, at: number): GameEvent {
+    note.state = "dropped";
+    note.droppedAt = at;
+    this.holds[note.lane] = null;
+    return this.fail(note, at);
+  }
+
+  private fail(note: SessionNote, at: number): GameEvent {
+    if (note.judgment) this.counts[note.judgment] -= 1;
+    note.judgment = "miss";
+    this.counts.miss += 1;
+    this.finished += 1;
+    this.combo = 0;
+    return { kind: "miss", lane: note.lane, at, errorMs: diffMs(at, note.time) };
+  }
+
+  private addCombo() {
+    this.combo += 1;
+    this.maxCombo = Math.max(this.maxCombo, this.combo);
+  }
+
+  /** 놓친 롱노트의 몸통은 판정이 끝난 뒤에도 내려오므로 꼬리가 지나갈 때까지 남긴다. */
+  private skipPassed(time: number) {
+    while (this.head < this.notes.length) {
+      const note = this.notes[this.head];
+      if (note.state === "pending" || note.state === "holding") break;
+      if (diffMs(time, note.endTime) < MISS_WINDOW_MS) break;
+      this.head += 1;
+    }
   }
 }

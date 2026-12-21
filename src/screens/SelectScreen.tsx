@@ -19,7 +19,7 @@ export function SelectScreen() {
   const { speed, offsetMs, hitSound, showFastSlow, setSpeed, setOffset, setHitSound, setShowFastSlow } =
     useSettingsStore();
   const song = SONGS[songIndex];
-  const best = useRecordStore((state) => state.records[recordKey(song.id, difficulty)]);
+  const best = useRecordStore((state) => state.records[recordKey(song, difficulty)]);
 
   const moveDifficulty = (delta: number) => {
     const next = DIFFICULTIES[DIFFICULTIES.indexOf(difficulty) + delta];
