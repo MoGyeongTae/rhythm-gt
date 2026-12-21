@@ -30,6 +30,8 @@ npm run dev
 
 곡 선택 화면의 `키 설정`에서 레인 키를 바꿀 수 있습니다. 글자, 숫자, 기호, 숫자패드 키만 쓸 수 있고, 다른 레인이 쓰는 키를 누르면 두 레인의 키를 서로 바꿉니다. R을 레인 키로 쓰면 플레이 중에는 레인 입력이 되고, 재시작은 일시정지 중에만 됩니다.
 
+곡 선택 화면의 `싱크 보정`은 클릭 소리에 맞춰 누른 시각을 재서 오프셋을 정합니다. 낮은 소리 4번 뒤 높은 소리 8번에 Space나 레인 키를 누르면, 박자마다 첫 탭의 오차를 모아 중앙값을 오프셋 단위와 범위에 맞춰 권장합니다. 200ms를 넘게 벗어난 탭은 버리고, 4번 이상 잡혀야 합니다. 권장값은 지금 오프셋에 더하는 값이 아니라 새로 설정할 값입니다.
+
 곡 선택 화면에서 타격음과 FAST / SLOW 표시를 켜고 끌 수 있습니다. FAST / SLOW는 오차가 25ms를 넘을 때만 나타납니다. 결과 화면의 FAST / JUST / SLOW 분포는 이 설정과 상관없이 집계합니다. 설정은 localStorage에 저장합니다.
 
 ## 판정과 점수
@@ -73,13 +75,15 @@ npm run dev
 src/
 ├── App.tsx               # 화면 전환
 ├── useKeyDown.ts         # event.code 기반 단축키
+├── useModalDialog.ts     # 모달 열기, 포커스 가두기, 키 전달 차단
 ├── audio/
 │   ├── player.ts         # AudioContext 생명주기, 로드, 재생, 곡 시각
-│   └── synth.ts          # 악보를 AudioBuffer로 합성
+│   └── synth.ts          # 악보와 클릭 트랙을 AudioBuffer로 합성
 ├── charts/               # 곡 JSON과 카탈로그
 ├── components/
 ├── game/
 │   ├── controller.ts     # 오디오, 세션, 화면 상태 연결
+│   ├── calibration.ts    # 싱크 보정 측정(클릭 재생, 탭 오차, 중앙값)
 │   ├── engine.ts         # 판정 세션(롱노트, 콤보, MISS, 결과)
 │   ├── judgment.ts       # 판정 범위
 │   ├── scoring.ts        # 점수, 정확도, 랭크

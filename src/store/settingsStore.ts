@@ -33,12 +33,17 @@ function snap(value: unknown, { min, max, step, initial }: Range) {
   return Math.min(max, Math.max(min, Math.round(value / step) * step));
 }
 
+/** 저장할 때와 같은 단위와 범위로 맞춘다. */
+export function snapOffset(value: unknown) {
+  return snap(value, OFFSET);
+}
+
 /** 저장된 값이 없거나 잘못된 항목은 기본값으로 채운다. */
 function loadSettings(): Settings {
   const stored = readJson(STORAGE_KEY) as Partial<Record<keyof Settings, unknown>> | null;
   return {
     speed: snap(stored?.speed, SPEED),
-    offsetMs: snap(stored?.offsetMs, OFFSET),
+    offsetMs: snapOffset(stored?.offsetMs),
     hitSound: stored?.hitSound !== false,
     showFastSlow: stored?.showFastSlow !== false,
     laneKeys: parseLaneKeys(stored?.laneKeys),
@@ -54,7 +59,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
   return {
     ...loadSettings(),
     setSpeed: (value) => update({ speed: snap(value, SPEED) }),
-    setOffset: (value) => update({ offsetMs: snap(value, OFFSET) }),
+    setOffset: (value) => update({ offsetMs: snapOffset(value) }),
     setHitSound: (hitSound) => update({ hitSound }),
     setShowFastSlow: (showFastSlow) => update({ showFastSlow }),
     setLaneKeys: (value) => update({ laneKeys: parseLaneKeys(value) }),
