@@ -61,7 +61,7 @@ npm run dev
 
 ## 곡 추가
 
-`src/charts/`에 JSON 파일을 넣으면 파일 이름 순서로 목록에 나타납니다. 형식은 `src/charts/types.ts`의 `Song`입니다.
+`src/charts/data/`에 JSON 파일을 넣으면 파일 이름 순서로 목록에 나타납니다. 형식은 `src/charts/types.ts`의 `Song`입니다.
 
 - 음원 파일을 쓰는 곡은 파일을 `public/`에 두고 `"audio": { "type": "file", "url": "/파일.mp3" }`로 적습니다.
 - 합성곡은 `"audio": { "type": "synth", "score": … }`에 트랙별 패턴과 마디 순서를 적습니다.
@@ -73,29 +73,46 @@ npm run dev
 
 ```
 src/
-├── App.tsx               # 화면 전환
-├── useKeyDown.ts         # event.code 기반 단축키
-├── useModalDialog.ts     # 모달 열기, 포커스 가두기, 키 전달 차단
+├── main.tsx                 # 진입점
+├── App.tsx                  # 화면 전환
 ├── audio/
-│   ├── player.ts         # AudioContext 생명주기, 로드, 재생, 곡 시각
-│   └── synth.ts          # 악보와 클릭 트랙을 AudioBuffer로 합성
-├── charts/               # 곡 JSON과 카탈로그
-├── components/
+│   ├── player.ts            # AudioContext 생명주기, 로드, 재생, 곡 시각
+│   └── synth.ts             # 악보와 클릭 트랙을 AudioBuffer로 합성
+├── charts/
+│   ├── data/                # 곡 JSON
+│   ├── catalog.ts           # 곡과 난이도 목록
+│   └── types.ts             # 곡과 채보 형식
+├── components/ui/           # 대화상자 버튼, 슬라이더, 토글, 판정 수
 ├── game/
-│   ├── controller.ts     # 오디오, 세션, 화면 상태 연결
-│   ├── calibration.ts    # 싱크 보정 측정(클릭 재생, 탭 오차, 중앙값)
-│   ├── engine.ts         # 판정 세션(롱노트, 콤보, MISS, 결과)
-│   ├── judgment.ts       # 판정 범위
-│   ├── scoring.ts        # 점수, 정확도, 랭크
-│   ├── laneKeys.ts       # 레인 키 기본값, 프리셋, 허용 키, 표시 글자
-│   ├── playfield.ts      # 스테이지 치수와 레인
-│   ├── Stage.tsx         # Pixi Application
-│   ├── stageView.ts      # 노트, 마디선, 기어, 판정 표시 그리기
-│   ├── hitEffects.ts     # 판정과 틱의 충격파와 스파크
-│   ├── spritePool.ts     # 매 프레임 재사용하는 스프라이트
-│   └── textures.ts       # 노트와 이펙트 텍스처 생성
-├── screens/              # 곡 선택, 플레이, 결과
-└── store/                # 화면 상태, 설정, 최고 기록
+│   ├── controller.ts        # 오디오, 세션, 화면 상태 연결
+│   ├── calibrator.ts        # 싱크 보정 진행(클릭 재생, 탭 수집)
+│   ├── engine/              # 브라우저와 Pixi를 모르는 순수 로직
+│   │   ├── engine.ts        # 판정 세션(롱노트, 콤보, MISS, 결과)
+│   │   ├── judgment.ts      # 판정 범위
+│   │   ├── scoring.ts       # 점수, 정확도, 랭크
+│   │   ├── laneKeys.ts      # 레인 키 기본값, 프리셋, 허용 키, 표시 글자
+│   │   └── calibration.ts   # 탭 오차와 중앙값
+│   └── render/
+│       ├── Stage.tsx        # Pixi Application
+│       ├── stageView.ts     # 층 순서와 레이아웃, 매 프레임 갱신
+│       ├── gear.ts          # 키캡, 리셉터, 키 빔, 판정선, 미스 플래시
+│       ├── noteLayers.ts    # 단타, 롱노트, 마디선, 홀드 글로우
+│       ├── hud.ts           # 콤보, 판정, FAST / SLOW
+│       ├── hitEffects.ts    # 판정과 틱의 충격파와 스파크
+│       ├── playfield.ts     # 스테이지 치수, 색, 레인
+│       ├── primitives.ts    # 함께 쓰는 사각형, 글자, 애니메이션 곡선
+│       ├── spritePool.ts    # 매 프레임 재사용하는 스프라이트
+│       └── textures.ts      # 노트와 이펙트 텍스처 생성
+├── hooks/
+│   ├── useKeyDown.ts        # event.code 기반 단축키
+│   └── useModalDialog.ts    # 모달 열기, 포커스 가두기, 키 전달 차단
+├── screens/
+│   ├── select/              # 곡 목록, 설정, 곡 정보, 키 설정, 싱크 보정
+│   ├── play/                # 인게임 HUD와 일시정지
+│   └── result/              # 결과와 타이밍 분포
+├── store/                   # 화면 상태, 설정, 최고 기록
+├── styles/                  # index.css가 공용(base)과 화면별 CSS를 불러온다
+└── utils/                   # 표시 형식, localStorage 읽기와 쓰기
 ```
 
 ## 스크립트
