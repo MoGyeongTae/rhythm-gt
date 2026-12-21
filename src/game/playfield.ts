@@ -31,11 +31,11 @@ export const FONT_FAMILY = [
   "sans-serif",
 ];
 
-export const LANES: ReadonlyArray<{ lane: Lane; code: string; label: string; color: number }> = [
-  { lane: 0, code: "KeyD", label: "D", color: COLOR.cyan },
-  { lane: 1, code: "KeyF", label: "F", color: COLOR.pink },
-  { lane: 2, code: "KeyJ", label: "J", color: COLOR.pink },
-  { lane: 3, code: "KeyK", label: "K", color: COLOR.cyan },
+export const LANES: ReadonlyArray<{ lane: Lane; color: number }> = [
+  { lane: 0, color: COLOR.cyan },
+  { lane: 1, color: COLOR.pink },
+  { lane: 2, color: COLOR.pink },
+  { lane: 3, color: COLOR.cyan },
 ];
 
 export const STAGE_WIDTH = 400;
@@ -60,10 +60,6 @@ export const BAR_LINE_BEATS = 2;
 
 /** 배속 1.0x에서 노트가 화면 위 끝부터 판정선까지 내려오는 시간(초) */
 const BASE_TRAVEL_SEC = 2.4;
-
-export function laneFromCode(code: string): Lane | null {
-  return LANES.find((item) => item.code === code)?.lane ?? null;
-}
 
 export function laneCenterX(lane: Lane) {
   return (lane + 0.5) * LANE_WIDTH;
