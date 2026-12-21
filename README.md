@@ -34,6 +34,8 @@ npm run dev
 
 곡 선택 화면에서 타격음과 FAST / SLOW 표시를 켜고 끌 수 있습니다. FAST / SLOW는 오차가 25ms를 넘을 때만 나타납니다. 결과 화면의 FAST / JUST / SLOW 분포는 이 설정과 상관없이 집계합니다. 설정은 localStorage에 저장합니다.
 
+곡을 고르고 0.25초가 지나면 하이라이트를 반복해서 들려줍니다. 브라우저가 소리를 막지 않도록 첫 클릭이나 키 입력 뒤부터 재생하고, 플레이를 시작하거나 싱크 보정을 열거나 탭을 숨기면 바로 멈춥니다. `미리듣기`로 끌 수 있습니다.
+
 ## 판정과 점수
 
 | 판정 | 오차 | 정확도 가중치 | 콤보 |
@@ -65,7 +67,8 @@ npm run dev
 
 - 음원 파일을 쓰는 곡은 파일을 `public/`에 두고 `"audio": { "type": "file", "url": "/파일.mp3" }`로 적습니다.
 - 합성곡은 `"audio": { "type": "synth", "score": … }`에 트랙별 패턴과 마디 순서를 적습니다.
-- 재킷은 `"jacket": { "type": "preset", "preset": "rings" }`로 적습니다. 프리셋은 `rings`, `horizon`, `stairs`입니다. `image` 형식은 타입만 있고 아직 빈 재킷으로 보입니다.
+- 재킷은 `"jacket": { "type": "preset", "preset": "rings" }`로 적습니다. 프리셋은 `rings`, `horizon`, `stairs`입니다. 이미지는 `{ "type": "image", "url": "/파일.png" }`로 적습니다. 정사각형으로 잘라 보여 주고, 불러오지 못하면 `rings`를 대신 그립니다.
+- 미리듣기 구간은 `"previewStartSec"`(시작 초)과 `"previewDurationSec"`(길이, 기본 12초)으로 적습니다. 시작이 없거나 음원을 벗어나면 처음부터 들려주고, 끝이 음원을 넘으면 시작을 당깁니다.
 - 채보는 `"charts"` 배열에 적은 순서대로 보입니다. 하나의 형식은 `{ "id", "name", "level", "version", "notes" }`입니다. `id`는 기록 키에 들어가므로 곡 안에서 겹치지 않게 정하고 바꾸지 않습니다.
 - 채보에 `"audio"`를 적으면 그 채보만 다른 음원을 씁니다.
 - 노트는 `{ "time": 초, "lane": 0~3 }`이고 시간순으로 적습니다. 시각은 음원 시작 기준입니다. `"duration": 초`를 더하면 롱노트가 됩니다.
@@ -101,13 +104,15 @@ src/
 ├── game/
 │   ├── controller.ts        # 오디오, 세션, 화면 상태 연결
 │   ├── calibrator.ts        # 싱크 보정 진행(클릭 재생, 탭 수집)
+│   ├── previewer.ts         # 미리듣기 재생과 정지
 │   ├── engine/              # 브라우저와 Pixi를 모르는 순수 로직
 │   │   ├── engine.ts        # 판정 세션(롱노트, 콤보, MISS, 결과)
 │   │   ├── judgment.ts      # 판정 범위
 │   │   ├── timing.ts        # 변속 지점, 마디선과 롱노트 틱 시각
 │   │   ├── scoring.ts       # 점수, 정확도, 랭크
 │   │   ├── laneKeys.ts      # 레인 키 기본값, 프리셋, 허용 키, 표시 글자
-│   │   └── calibration.ts   # 탭 오차와 중앙값
+│   │   ├── calibration.ts   # 탭 오차와 중앙값
+│   │   └── preview.ts       # 미리듣기 구간
 │   └── render/
 │       ├── Stage.tsx        # Pixi Application
 │       ├── stageView.ts     # 층 순서와 레이아웃, 매 프레임 갱신
@@ -121,14 +126,15 @@ src/
 │       └── textures.ts      # 노트와 이펙트 텍스처 생성
 ├── hooks/
 │   ├── useKeyDown.ts        # event.code 기반 단축키
-│   └── useModalDialog.ts    # 모달 열기, 포커스 가두기, 키 전달 차단
+│   ├── useModalDialog.ts    # 모달 열기, 포커스 가두기, 키 전달 차단
+│   └── usePageActivity.ts   # 첫 사용자 입력과 탭 숨김
 ├── screens/
-│   ├── select/              # 곡 목록, 설정, 곡 정보, 키 설정, 싱크 보정
-│   ├── play/                # 인게임 HUD와 일시정지
+│   ├── select/              # 곡 목록, 설정, 곡 정보, 미리듣기, 키 설정, 싱크 보정
+│   ├── play/                # 인게임 HUD와 일시정지. PixiJS와 함께 따로 받는다
 │   └── result/              # 결과와 타이밍 분포
 ├── store/                   # 곡 목록, 화면 상태, 설정, 최고 기록
 ├── styles/                  # index.css가 공용(base)과 화면별 CSS를 불러온다
-└── utils/                   # 표시 형식, localStorage 읽기와 쓰기
+└── utils/                   # 표시 형식, localStorage 읽기와 쓰기, 상자 안 스크롤
 ```
 
 ## 스크립트
