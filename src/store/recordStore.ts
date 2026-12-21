@@ -24,6 +24,8 @@ type RecordState = {
   records: Records;
   /** 항목별 최고치를 합쳐 저장하고, 점수가 갱신됐으면 true를 돌려준다. */
   submit: (song: Song, chart: Chart, result: SessionResult) => boolean;
+  /** 곡의 모든 채보와 버전의 기록을 지운다. */
+  removeSong: (songId: string) => void;
 };
 
 /**
@@ -83,5 +85,13 @@ export const useRecordStore = create<RecordState>((set, get) => ({
     set({ records });
     writeJson(STORAGE_KEY, records);
     return result.score > (previous?.score ?? 0);
+  },
+  removeSong: (songId) => {
+    // 다른 탭이 그사이 저장한 다른 곡의 기록을 되돌리지 않도록 저장된 값을 다시 읽어 합친다.
+    const records = Object.fromEntries(
+      Object.entries({ ...get().records, ...loadRecords() }).filter(([key]) => !key.startsWith(`${songId}:`)),
+    );
+    set({ records });
+    writeJson(STORAGE_KEY, records);
   },
 }));

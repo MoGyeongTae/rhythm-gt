@@ -1,17 +1,30 @@
-import { useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 type DialogButtonProps = {
   disabled: boolean;
   children: ReactNode;
-  dialog: ComponentType<{ onClose: () => void }>;
+  dialog: (onClose: () => void) => ReactNode;
+  className?: string;
+  label?: string;
   onOpenChange?: (isOpen: boolean) => void;
 };
+
+function DialogSlot({ render, onClose }: { render: DialogButtonProps["dialog"]; onClose: () => void }) {
+  return render(onClose);
+}
 
 /**
  * 대화상자를 열고, 닫히면 포커스를 돌려받는 버튼.
  * 포커스가 있을 때 Enter는 useKeyDown이 비켜 주어 곡을 시작하지 않고 대화상자를 연다.
  */
-export function DialogButton({ disabled, children, dialog: Dialog, onOpenChange }: DialogButtonProps) {
+export function DialogButton({
+  disabled,
+  children,
+  dialog,
+  className = "dialog-button",
+  label,
+  onOpenChange,
+}: DialogButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -30,7 +43,8 @@ export function DialogButton({ disabled, children, dialog: Dialog, onOpenChange 
       <button
         ref={buttonRef}
         type="button"
-        className="dialog-button"
+        className={className}
+        aria-label={label}
         aria-haspopup="dialog"
         disabled={disabled}
         onClick={() => setOpen(true)}
@@ -41,7 +55,7 @@ export function DialogButton({ disabled, children, dialog: Dialog, onOpenChange 
       >
         {children}
       </button>
-      {isOpen && <Dialog onClose={onClose} />}
+      {isOpen && <DialogSlot render={dialog} onClose={onClose} />}
     </>
   );
 }

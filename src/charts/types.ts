@@ -10,7 +10,7 @@ export type ChartNote = {
 /** time부터 한 박의 길이가 beatSec초다. */
 export type TimingPoint = { time: number; beatSec: number };
 
-export type Chart = {
+type ChartInfo = {
   /** 곡 안에서 겹치지 않는 값. 기록 키에 들어가므로 바꾸지 않는다. */
   id: string;
   /** 화면에 보이는 난이도 이름 */
@@ -18,12 +18,37 @@ export type Chart = {
   level: number;
   /** 노트를 바꾸면 올린다. 버전이 다르면 최고 기록을 따로 저장한다. */
   version: number;
+  /** 이 채보만 다른 음원을 쓸 때 적는다. 없으면 곡의 음원을 쓴다. */
+  audio?: AudioSource;
+  /** 채보 전용 음원의 길이와 미리듣기 시작(초). 없으면 곡의 값을 쓴다. */
+  durationSec?: number;
+  previewStartSec?: number;
+};
+
+/** 판을 시작할 때만 필요한 데이터 */
+export type ChartBody = {
   notes: ChartNote[];
   /** 마디선과 롱노트 틱의 박자. 없으면 0초부터 끝까지 곡의 bpm을 쓴다. */
   timingPoints?: TimingPoint[];
-  /** 이 채보만 다른 음원을 쓸 때 적는다. 없으면 곡의 음원을 쓴다. */
-  audio?: AudioSource;
 };
+
+/** 노트를 시작할 때 읽는 채보. 목록에는 노트 수만 있으면 된다. */
+export type StoredChart = ChartInfo & { noteCount: number; loadBody: () => Promise<ChartBody> };
+
+/** 내장 곡은 노트를 바로 갖고 있고, 저장한 곡은 나중에 읽는다. */
+export type Chart = (ChartInfo & ChartBody) | StoredChart;
+
+export function getNoteCount(chart: Chart) {
+  return "notes" in chart ? chart.notes.length : chart.noteCount;
+}
+
+export async function loadChartBody(chart: Chart): Promise<ChartBody> {
+  return "notes" in chart ? chart : chart.loadBody();
+}
+
+export function getDurationSec(song: Song, chart: Chart) {
+  return chart.durationSec ?? song.durationSec;
+}
 
 export type SynthVoice = "kick" | "snare" | "hat" | "openhat" | "bass" | "lead" | "pluck" | "pad";
 
@@ -48,11 +73,14 @@ export type SynthScore = {
 export type AudioSource =
   | { type: "file"; url: string }
   | { type: "synth"; score: SynthScore }
-  | { type: "blob"; load: () => Promise<Blob> };
+  /** id는 곡 안에서 음원을 구분한다. */
+  | { type: "blob"; id: string; load: () => Promise<Blob> };
 
 export type Jacket =
   | { type: "preset"; preset: "rings" | "horizon" | "stairs" }
-  | { type: "image"; url: string };
+  | { type: "image"; url: string }
+  /** 보일 때 읽는다. */
+  | { type: "blob"; load: () => Promise<Blob> };
 
 export type Song = {
   id: string;
@@ -67,6 +95,8 @@ export type Song = {
   previewStartSec?: number;
   /** 들려줄 길이(초). 없으면 12초다. */
   previewDurationSec?: number;
+  /** 사용자가 등록한 곡에만 있다. sizeBytes는 저장 공간에서 차지하는 크기다. */
+  imported?: { sizeBytes: number };
   /** 화면에 보이는 순서 */
   charts: Chart[];
 };

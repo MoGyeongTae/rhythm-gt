@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { getDurationSec } from "../../charts/types";
 import { JudgmentList } from "../../components/ui/JudgmentList";
 import { controller } from "../../game/controller";
 import { formatAccuracy } from "../../game/engine/scoring";
@@ -19,6 +20,7 @@ const keepFocus = (event: React.MouseEvent) => event.preventDefault();
 export function PlayScreen({ round: { song, chart } }: { round: Round }) {
   const isPaused = useGameStore((state) => state.isPaused);
   const stats = useGameStore((state) => state.stats);
+  const durationSec = getDurationSec(song, chart);
   const progressRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef<HTMLSpanElement>(null);
 
@@ -68,13 +70,13 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
     let frameId = 0;
     const update = () => {
       frameId = requestAnimationFrame(update);
-      const time = Math.min(song.durationSec, Math.max(0, controller.songTime));
-      if (progressRef.current) progressRef.current.style.scale = `${time / song.durationSec} 1`;
+      const time = Math.min(durationSec, Math.max(0, controller.songTime));
+      if (progressRef.current) progressRef.current.style.scale = `${time / durationSec} 1`;
       if (timeRef.current) timeRef.current.textContent = formatTime(time);
     };
     update();
     return () => cancelAnimationFrame(frameId);
-  }, [song]);
+  }, [durationSec]);
 
   return (
     <main className="play">
@@ -87,7 +89,7 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
             {chart.name} {chart.level}&emsp;{Math.round(song.bpm)} BPM
           </p>
           <p className="play-time">
-            <span ref={timeRef}>0:00</span> / {formatTime(song.durationSec)}
+            <span ref={timeRef}>0:00</span> / {formatTime(durationSec)}
           </p>
         </div>
         <div className="shortcuts" onMouseDown={keepFocus}>

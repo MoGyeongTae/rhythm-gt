@@ -8,9 +8,10 @@ const MAX_CACHED_BUFFERS = 2;
 const FADE_IN_SEC = 0.4;
 const FADE_OUT_SEC = 0.8;
 
-/** 음원을 구분하는 값. 채보 전용 음원이 없으면 같은 곡의 채보끼리 같다. */
-export function audioKey(song: Song, chart: Chart) {
-  return JSON.stringify(chart.audio ? [song.id, chart.id] : [song.id]);
+/** 음원을 구분하는 값. 같은 음원을 쓰는 채보끼리 같다. */
+export function audioKey(song: Song, { id, audio }: Chart) {
+  if (!audio) return JSON.stringify([song.id]);
+  return JSON.stringify([song.id, audio.type === "blob" ? audio.id : id]);
 }
 
 /**
@@ -43,6 +44,13 @@ export class AudioPlayer {
     } catch (error) {
       if (this.buffers.get(key) === buffer) this.buffers.delete(key);
       throw error;
+    }
+  }
+
+  /** 삭제한 곡의 음원을 캐시에서 버린다. */
+  forget(songId: string) {
+    for (const key of [...this.buffers.keys()]) {
+      if (JSON.parse(key)[0] === songId) this.buffers.delete(key);
     }
   }
 

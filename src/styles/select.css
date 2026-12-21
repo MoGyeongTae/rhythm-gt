@@ -17,8 +17,97 @@
   flex-direction: column;
 }
 
+.select-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.select-head h1 {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.select-head p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* 위아래로 넘친 만큼 되돌려 제목 줄이 높아지지 않게 한다. */
+.import-button {
+  height: 32px;
+  margin-block: -3px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  font-size: 13px;
+  white-space: nowrap;
+  transition: border-color 120ms;
+}
+
+.import-button:hover:enabled {
+  border-color: var(--text);
+}
+
+.import-button:disabled {
+  color: var(--muted);
+}
+
+/* 제목과 목록 사이의 빈칸에 보여 주므로 한두 줄은 목록을 밀지 않는다. */
+.import-status {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
+.import-status p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.import-status [role="status"] {
+  color: var(--muted);
+}
+
+.import-status button {
+  flex: none;
+  margin-left: 16px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.import-status button:hover {
+  color: var(--text);
+}
+
+.file-drop {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(12, 12, 14, 0.92);
+  pointer-events: none;
+}
+
+.file-drop strong {
+  font-size: 34px;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.file-drop span {
+  color: var(--muted);
+}
+
 .select h1 {
-  margin-bottom: 48px;
   font-size: 22px;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -49,6 +138,50 @@
   text-align: right;
 }
 
+.track-row {
+  position: relative;
+}
+
+.track-name {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.track-tag {
+  flex: none;
+  margin-right: 12px;
+  padding: 1px 5px;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* 길이 아래의 빈칸에 띄워 열이 밀리지 않는다. 고른 곡이거나 가리킬 때만 보인다. */
+.track-delete {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  padding: 2px 0 2px 12px;
+  color: var(--muted);
+  font-size: 13px;
+  opacity: 0;
+  transition: color 120ms, opacity 120ms;
+}
+
+.track[aria-current="true"] + .track-delete,
+.track-row:hover .track-delete,
+.track-delete:focus-visible {
+  opacity: 1;
+}
+
+.track-delete:hover:enabled {
+  color: var(--text);
+}
+
 .track-title {
   font-size: 34px;
   font-weight: 700;
@@ -62,6 +195,7 @@
 
 /* 스크롤 상자에 바깥쪽 외곽선이 잘리지 않게 안쪽에 그린다. */
 .track:focus-visible,
+.track-delete:focus-visible,
 .tabs button:focus-visible {
   outline-offset: -2px;
 }
@@ -153,6 +287,12 @@
   .settings-toggles {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.delete-message strong {
+  display: block;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
 }
 
 .key-slots {

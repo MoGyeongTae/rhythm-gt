@@ -24,7 +24,9 @@ export class Previewer {
     try {
       const buffer = await this.player.load(song, chart);
       if (token !== this.token) return;
-      this.player.loop(buffer, resolvePreviewClip(song, buffer.duration), () => {
+      const previewStartSec = chart.previewStartSec ?? song.previewStartSec;
+      const clip = resolvePreviewClip({ ...song, previewStartSec }, buffer.duration);
+      this.player.loop(buffer, clip, () => {
         if (token === this.token) useGameStore.setState({ previewSongId: song.id });
       });
     } catch (error) {
