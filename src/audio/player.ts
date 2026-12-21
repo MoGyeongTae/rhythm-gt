@@ -1,8 +1,10 @@
-import type { Song } from "../charts/types";
+import type { AudioSource, Chart, Song } from "../charts/types";
 import { createTick, renderSynth } from "./synth";
 
 /** currentTime과 추정 시각의 차이가 이보다 크면 보간을 버리고 바로 맞춘다. */
 const RESYNC_SEC = 0.03;
+/** 디코딩한 음원은 곡마다 수십 MB이므로 최근에 쓴 것만 남긴다. */
+const MAX_CACHED_BUFFERS = 2;
 
 /**
  * AudioContext 하나를 만들어 재사용하는 플레이어.
@@ -14,6 +16,7 @@ export class AudioPlayer {
   private tick: AudioBuffer | null = null;
   /** 아직 울리고 있는 타격음 */
   private readonly ticks = new Set<AudioBufferSourceNode>();
+  /** 오래전에 쓴 것부터 들어 있다. */
   private readonly buffers = new Map<string, AudioBuffer>();
   private startAt = 0;
   private anchor: { context: number; wall: number; raw: number } | null = null;
@@ -23,14 +26,11 @@ export class AudioPlayer {
     void this.getContext().resume();
   }
 
-  async load(song: Song): Promise<AudioBuffer> {
-    const cached = this.buffers.get(song.id);
-    if (cached) return cached;
-    const buffer =
-      song.audio.type === "synth"
-        ? await renderSynth(song.audio.score, song)
-        : await this.fetchBuffer(song.audio.url);
-    this.buffers.set(song.id, buffer);
+  /** 채보 전용 음원이 없으면 같은 곡의 채보끼리 버퍼를 함께 쓴다. */
+  async load(song: Song, chart: Chart): Promise<AudioBuffer> {
+    const key = JSON.stringify(chart.audio ? [song.id, chart.id] : [song.id]);
+    const buffer = this.buffers.get(key) ?? (await this.createBuffer(chart.audio ?? song.audio, song));
+    this.remember(key, buffer);
     return buffer;
   }
 
@@ -119,10 +119,28 @@ export class AudioPlayer {
     return this.context;
   }
 
-  private async fetchBuffer(url: string) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`음원 요청 실패: ${url} (HTTP ${response.status})`);
-    const bytes = await response.arrayBuffer();
+  /** 가장 최근에 쓴 것으로 올리고, 넘친 만큼 오래된 것부터 버린다. */
+  private remember(key: string, buffer: AudioBuffer) {
+    this.buffers.delete(key);
+    this.buffers.set(key, buffer);
+    for (const oldest of this.buffers.keys()) {
+      if (this.buffers.size <= MAX_CACHED_BUFFERS) break;
+      this.buffers.delete(oldest);
+    }
+  }
+
+  private async createBuffer(source: AudioSource, song: Song) {
+    switch (source.type) {
+      case "synth":
+        return renderSynth(source.score, song);
+      case "file":
+        return this.decode(await fetchBytes(source.url));
+      case "blob":
+        return this.decode(await (await source.load()).arrayBuffer());
+    }
+  }
+
+  private decode(bytes: ArrayBuffer) {
     return this.getContext().decodeAudioData(bytes);
   }
 
@@ -140,4 +158,10 @@ export class AudioPlayer {
     this.source.disconnect();
     this.source = null;
   }
+}
+
+async function fetchBytes(url: string) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`음원 요청 실패: ${url} (HTTP ${response.status})`);
+  return response.arrayBuffer();
 }

@@ -1,6 +1,8 @@
-import type { Song } from "../../charts/types";
+import type { Jacket as JacketData, Song } from "../../charts/types";
 
-const ART: Record<Song["jacket"], React.ReactNode> = {
+type Preset = Extract<JacketData, { type: "preset" }>["preset"];
+
+const ART: Record<Preset, React.ReactNode> = {
   rings: (
     <>
       {[34, 62, 90, 118, 146].map((radius) => (
@@ -35,10 +37,11 @@ const ART: Record<Song["jacket"], React.ReactNode> = {
   ),
 };
 
+/** 이미지 재킷은 아직 그리지 않고 빈 칸으로 둔다. */
 export function Jacket({ song }: { song: Song }) {
   return (
     <svg className="jacket" viewBox="0 0 400 400" role="img" aria-label={`${song.title} 재킷`}>
-      {ART[song.jacket]}
+      {song.jacket.type === "preset" && ART[song.jacket.preset]}
     </svg>
   );
 }

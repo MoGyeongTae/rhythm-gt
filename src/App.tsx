@@ -7,10 +7,11 @@ import { useGameStore } from "./store/gameStore";
 
 export default function App() {
   const screen = useGameStore((state) => state.screen);
+  const round = useGameStore((state) => state.round);
 
   useEffect(() => () => controller.dispose(), []);
 
-  if (screen === "play") return <PlayScreen />;
-  if (screen === "result") return <ResultScreen />;
+  if (screen === "play" && round) return <PlayScreen round={round} />;
+  if (screen === "result" && round) return <ResultScreen round={round} />;
   return <SelectScreen />;
 }

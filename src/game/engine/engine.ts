@@ -1,4 +1,4 @@
-import type { ChartNote, Lane } from "../../charts/types";
+import type { ChartNote, Lane, TimingPoint } from "../../charts/types";
 import {
   classifyTiming,
   diffMs,
@@ -19,9 +19,8 @@ import {
   type Rank,
   type TimingCounts,
 } from "./scoring";
+import { holdTickTimes } from "./timing";
 
-/** 롱노트를 누르고 있는 동안 콤보가 오르는 간격(박) */
-const TICK_BEATS = 0.5;
 /** 끝까지 이 시간(ms) 이하로 남았을 때 떼면 끝까지 누른 것으로 본다. */
 export const RELEASE_WINDOW_MS = GOOD_WINDOW_MS;
 
@@ -36,7 +35,8 @@ export type SessionNote = {
   readonly lane: Lane;
   /** 롱노트가 끝나는 시각. 단타는 time과 같다. */
   readonly endTime: number;
-  readonly tickCount: number;
+  /** 누르고 있으면 콤보가 오르는 시각. 단타는 비어 있다. */
+  readonly tickTimes: readonly number[];
   state: NoteState;
   /** 확정된 판정. 롱노트는 머리 판정이고, 중간에 떼면 miss로 바뀐다. */
   judgment: JudgmentKind | null;
@@ -82,13 +82,15 @@ export function isLong(note: SessionNote) {
   return note.endTime > note.time;
 }
 
-function createNote({ time, lane, duration = 0 }: ChartNote, tickSec: number): SessionNote {
+function createNote(
+  { time, lane, duration = 0 }: ChartNote,
+  timingPoints: readonly TimingPoint[],
+): SessionNote {
   return {
     time,
     lane,
     endTime: time + duration,
-    // 채보 시각의 반올림 오차로 마지막 틱이 빠지지 않게 여유를 둔다.
-    tickCount: duration > 0 ? Math.max(1, Math.floor(duration / tickSec + 1e-3)) : 0,
+    tickTimes: holdTickTimes(timingPoints, time, duration),
     state: "pending",
     judgment: null,
     timing: null,
@@ -108,7 +110,6 @@ export class GameSession {
   readonly maxPossibleCombo: number;
   /** 레인별로 누르고 있는 롱노트 */
   readonly holds: Array<SessionNote | null> = [null, null, null, null];
-  private readonly tickSec: number;
   private readonly counts: JudgmentCounts = { perfect: 0, good: 0, bad: 0, miss: 0 };
   private readonly timings: TimingCounts = { fast: 0, just: 0, slow: 0 };
   private combo = 0;
@@ -117,12 +118,12 @@ export class GameSession {
   /** 이 인덱스 앞의 노트는 모두 끝났고 화면에서도 지나갔다. */
   private head = 0;
 
-  constructor(chart: readonly ChartNote[], bpm: number) {
-    this.tickSec = (60 / bpm) * TICK_BEATS;
-    this.notes = chart
-      .map((note) => createNote(note, this.tickSec))
+  /** timingPoints는 resolveTimingPoints의 결과여야 한다. */
+  constructor(notes: readonly ChartNote[], timingPoints: readonly TimingPoint[]) {
+    this.notes = notes
+      .map((note) => createNote(note, timingPoints))
       .sort((a, b) => a.time - b.time || a.lane - b.lane);
-    this.maxPossibleCombo = this.notes.reduce((sum, note) => sum + 1 + note.tickCount, 0);
+    this.maxPossibleCombo = this.notes.reduce((sum, note) => sum + 1 + note.tickTimes.length, 0);
   }
 
   /** 아직 지나가지 않은 첫 노트의 인덱스. 렌더러가 탐색을 시작할 위치로도 쓴다. */
@@ -154,7 +155,7 @@ export class GameSession {
 
       if (next.state === "pending") events.push(this.miss(next, nextAt));
       else if (next.graceUntil !== null) events.push(this.drop(next, nextAt));
-      else if (next.ticks < next.tickCount) events.push(this.tick(next, nextAt));
+      else if (next.ticks < next.tickTimes.length) events.push(this.tick(next, nextAt));
       else events.push(this.complete(next, nextAt));
     }
     this.skipPassed(time);
@@ -247,7 +248,7 @@ export class GameSession {
     if (!hold || hold.graceUntil !== null) return events;
 
     if (diffMs(hold.endTime, time) <= RELEASE_WINDOW_MS) {
-      while (hold.ticks < hold.tickCount) events.push(this.tick(hold, time));
+      while (hold.ticks < hold.tickTimes.length) events.push(this.tick(hold, time));
       events.push(this.complete(hold, time));
     } else if (graceSec > 0) {
       hold.graceUntil = time + graceSec;
@@ -259,8 +260,7 @@ export class GameSession {
 
   private nextHoldTime(hold: SessionNote) {
     if (hold.graceUntil !== null) return hold.graceUntil;
-    if (hold.ticks === hold.tickCount) return hold.endTime;
-    return Math.min(hold.endTime, hold.time + (hold.ticks + 1) * this.tickSec);
+    return hold.tickTimes[hold.ticks] ?? hold.endTime;
   }
 
   private firstPending() {

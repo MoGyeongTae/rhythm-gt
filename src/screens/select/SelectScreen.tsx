@@ -1,4 +1,3 @@
-import { DIFFICULTIES } from "../../charts/catalog";
 import { DialogButton } from "../../components/ui/DialogButton";
 import { controller } from "../../game/controller";
 import { useKeyDown } from "../../hooks/useKeyDown";
@@ -10,19 +9,14 @@ import { SongDetail } from "./SongDetail";
 import { TrackList } from "./TrackList";
 
 export function SelectScreen() {
-  const { songIndex, difficulty, isLoading, selectSong, selectDifficulty } = useGameStore();
-
-  const moveDifficulty = (delta: number) => {
-    const next = DIFFICULTIES[DIFFICULTIES.indexOf(difficulty) + delta];
-    if (next) selectDifficulty(next);
-  };
+  const { isLoading, moveSong, moveChart } = useGameStore();
   const start = () => void controller.start();
 
   useKeyDown({
-    ArrowUp: () => selectSong(songIndex - 1),
-    ArrowDown: () => selectSong(songIndex + 1),
-    ArrowLeft: () => moveDifficulty(-1),
-    ArrowRight: () => moveDifficulty(1),
+    ArrowUp: () => moveSong(-1),
+    ArrowDown: () => moveSong(1),
+    ArrowLeft: () => moveChart(-1),
+    ArrowRight: () => moveChart(1),
     Enter: start,
     NumpadEnter: start,
     Escape: () => {

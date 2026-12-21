@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef } from "react";
-import { SONGS } from "../../charts/catalog";
 import { JudgmentList } from "../../components/ui/JudgmentList";
 import { controller } from "../../game/controller";
 import { formatAccuracy } from "../../game/engine/scoring";
 import { LANES } from "../../game/render/playfield";
 import { Stage } from "../../game/render/Stage";
 import { useKeyDown } from "../../hooks/useKeyDown";
-import { useGameStore } from "../../store/gameStore";
+import { useGameStore, type Round } from "../../store/gameStore";
 import { useSettingsStore } from "../../store/settingsStore";
 import { formatScore, formatTime } from "../../utils/format";
 
@@ -17,9 +16,7 @@ const togglePause = () => controller.togglePause();
 /** 버튼이 포커스를 가져가면 이후 키 입력이 버튼으로 새므로 막는다. */
 const keepFocus = (event: React.MouseEvent) => event.preventDefault();
 
-export function PlayScreen() {
-  const song = SONGS[useGameStore((state) => state.songIndex)];
-  const difficulty = useGameStore((state) => state.difficulty);
+export function PlayScreen({ round: { song, chart } }: { round: Round }) {
   const isPaused = useGameStore((state) => state.isPaused);
   const stats = useGameStore((state) => state.stats);
   const progressRef = useRef<HTMLDivElement>(null);
@@ -87,7 +84,7 @@ export function PlayScreen() {
         <div>
           <h1>{song.title}</h1>
           <p>
-            {difficulty} {song.difficulties[difficulty].level}&emsp;{Math.round(song.bpm)} BPM
+            {chart.name} {chart.level}&emsp;{Math.round(song.bpm)} BPM
           </p>
           <p className="play-time">
             <span ref={timeRef}>0:00</span> / {formatTime(song.durationSec)}

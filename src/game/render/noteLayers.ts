@@ -2,8 +2,8 @@ import { Container, Graphics, Texture, type Sprite } from "pixi.js";
 import { useSettingsStore } from "../../store/settingsStore";
 import { controller } from "../controller";
 import { isLong, type SessionNote } from "../engine/engine";
+import { firstIndexFrom } from "../engine/timing";
 import {
-  BAR_LINE_BEATS,
   BODY_WIDTH,
   COLOR,
   KEYCAP_TOP,
@@ -71,26 +71,23 @@ export class NoteLayers {
 
   /** 노트와 같은 식으로 위치를 구하므로 배속, 오프셋, 일시정지를 그대로 따른다. */
   private updateBarLines(time: number, lineY: number) {
-    const { song } = controller;
+    const { barLines } = controller;
     const { speed } = useSettingsStore.getState();
     const lines = this.barLines.children;
     let used = 0;
 
-    if (song) {
-      const interval = (60 / song.bpm) * BAR_LINE_BEATS;
-      for (let i = Math.max(0, Math.ceil(time / interval)); i * interval <= song.durationSec; i += 1) {
-        const y = noteCenterY(i * interval, time, lineY, speed);
-        if (y < 0) break;
-        if (!lines[used]) {
-          const line = createRect(COLOR.line, STAGE_WIDTH, 1);
-          line.x = STAGE_WIDTH / 2;
-          line.alpha = BAR_LINE_ALPHA;
-          this.barLines.addChild(line);
-        }
-        lines[used].y = y;
-        lines[used].visible = true;
-        used += 1;
+    for (let i = firstIndexFrom(barLines, time); i < barLines.length; i += 1) {
+      const y = noteCenterY(barLines[i], time, lineY, speed);
+      if (y < 0) break;
+      if (!lines[used]) {
+        const line = createRect(COLOR.line, STAGE_WIDTH, 1);
+        line.x = STAGE_WIDTH / 2;
+        line.alpha = BAR_LINE_ALPHA;
+        this.barLines.addChild(line);
       }
+      lines[used].y = y;
+      lines[used].visible = true;
+      used += 1;
     }
     for (let i = used; i < lines.length; i += 1) lines[i].visible = false;
   }
