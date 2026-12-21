@@ -1,6 +1,6 @@
 import { diffMs } from "../game/engine/judgment";
 import { isValidBeatSec } from "../game/engine/timing";
-import type { Chart } from "./types";
+import type { ChartBody } from "./types";
 
 /** 문제 하나에 남기는 예시 수. 나머지는 개수만 센다. */
 const MAX_EXAMPLES = 5;
@@ -39,7 +39,7 @@ export type ChartIssue = {
  * 끝과 끝이 맞닿은 노트는 1µs에서 반올림해 비교하므로 소수 오차로 걸리지 않는다.
  */
 export function validateChart(
-  { notes, timingPoints = [] }: Pick<Chart, "notes" | "timingPoints">,
+  { notes, timingPoints = [] }: ChartBody,
   durationSec: number,
 ): ChartIssue[] {
   const issues = new Map<ChartIssueKind, ChartIssue>();

@@ -1,5 +1,6 @@
 import { AudioPlayer } from "../audio/player";
-import type { Lane } from "../charts/types";
+import { getDurationSec, loadChartBody, type ChartBody, type Lane } from "../charts/types";
+import { SongMissingError } from "../library/errors";
 import { EMPTY_STATS, getSelection, useGameStore, type Round } from "../store/gameStore";
 import { useRecordStore } from "../store/recordStore";
 import { useSettingsStore } from "../store/settingsStore";
@@ -17,6 +18,7 @@ const RESUME_GRACE_SEC = 0.8;
 
 type ActiveRound = Round & {
   buffer: AudioBuffer;
+  body: ChartBody;
   session: GameSession;
   barLines: readonly number[];
 };
@@ -58,7 +60,7 @@ class GameController {
     return this.songTime - useSettingsStore.getState().offsetMs / 1000;
   }
 
-  /** 음원과 플레이 화면이 모두 준비된 뒤에 시작하므로 소리가 화면보다 먼저 나지 않는다. */
+  /** 음원과 노트, 플레이 화면이 모두 준비된 뒤에 시작하므로 소리가 화면보다 먼저 나지 않는다. */
   async start(loadScreen: () => Promise<void>) {
     const { screen, isLoading } = useGameStore.getState();
     if (isLoading || screen !== "select") return;
@@ -82,20 +84,26 @@ class GameController {
 
     try {
       this.player.unlock();
-      const [buffer] = await Promise.all([this.player.load(song, chart), loadScreenOrExplain()]);
-      if (token === this.loadToken) this.begin({ song, chart }, buffer);
+      const [buffer, body] = await Promise.all([
+        this.player.load(song, chart),
+        loadChartBody(chart),
+        loadScreenOrExplain(),
+      ]);
+      if (token === this.loadToken) this.begin({ song, chart }, buffer, body);
     } catch (error) {
       if (token !== this.loadToken) return;
       console.warn(error);
       this.player.stop();
-      useGameStore.setState({ isLoading: false, error: message });
+      // 사라진 곡은 목록에서 빼면서 따로 알린다.
+      const isMissing = error instanceof SongMissingError;
+      useGameStore.setState({ isLoading: false, error: isMissing ? null : message });
     }
   }
 
   restart() {
     if (!this.round) return;
-    const { song, chart, buffer } = this.round;
-    this.begin({ song, chart }, buffer);
+    const { song, chart, buffer, body } = this.round;
+    this.begin({ song, chart }, buffer, body);
   }
 
   togglePause() {
@@ -158,21 +166,27 @@ class GameController {
     this.publish(this.round.session.release(lane, this.chartTime));
   }
 
+  /** 삭제한 곡의 음원을 버린다. 진행 중인 판은 끝날 때까지 그대로다. */
+  forgetSong(songId: string) {
+    this.player.forget(songId);
+  }
+
   dispose() {
     this.previewer.stop();
     this.exit();
     this.player.dispose();
   }
 
-  private begin(round: Round, buffer: AudioBuffer) {
+  private begin(round: Round, buffer: AudioBuffer, body: ChartBody) {
     cancelAnimationFrame(this.frameId);
     const { song, chart } = round;
-    const timingPoints = resolveTimingPoints(chart.timingPoints, song.bpm);
+    const timingPoints = resolveTimingPoints(body.timingPoints, song.bpm);
     this.round = {
       ...round,
       buffer,
-      session: new GameSession(chart.notes, timingPoints),
-      barLines: barLineTimes(timingPoints, song.durationSec),
+      body,
+      session: new GameSession(body.notes, timingPoints),
+      barLines: barLineTimes(timingPoints, getDurationSec(song, chart)),
     };
     this.events.length = 0;
     this.releaseAll();
