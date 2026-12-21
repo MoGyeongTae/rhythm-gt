@@ -48,10 +48,11 @@ const LABEL_POP_SCALE: Record<JudgmentKind, number> = { perfect: 0.35, good: 0.1
 const COMBO_ALPHA = 0.28;
 const COMBO_BOUNCE_SEC = 0.15;
 const COMBO_BOUNCE_SCALE = 0.15;
-/** 콤보 숫자 중심에서 각 글자 중심까지. 화면 높이와 무관한 px라 낮은 화면에서도 겹치지 않는다. */
+/** 콤보 숫자 중심에서 COMBO 글자 중심까지 */
 const COMBO_LABEL_Y = 72;
-const JUDGMENT_Y = 106;
-const FAST_SLOW_Y = 134;
+/** 판정선 중앙에서 글자 중심까지. 가장 큰 히트 링(반지름 70px)보다 위에 둔다. */
+const JUDGMENT_Y = -124;
+const FAST_SLOW_Y = -97;
 /** 놓친 롱노트. 레인 색 대신 채도를 뺀 색을 쓴다. */
 const LOST_COLOR = 0x9aa6c4;
 const LOST_ALPHA = 0.25;
@@ -269,8 +270,8 @@ export class StageView {
     this.judgeLine.y = lineY;
     this.combo.y = lineY * 0.38;
     this.comboLabel.y = this.combo.y + COMBO_LABEL_Y;
-    for (const label of Object.values(this.judgments)) label.y = this.combo.y + JUDGMENT_Y;
-    for (const label of [this.fast, this.slow]) label.y = this.combo.y + FAST_SLOW_Y;
+    for (const label of Object.values(this.judgments)) label.y = lineY + JUDGMENT_Y;
+    for (const label of [this.fast, this.slow]) label.y = lineY + FAST_SLOW_Y;
   }
 
   /** 노트와 같은 식으로 위치를 구하므로 배속, 오프셋, 일시정지를 그대로 따른다. */
