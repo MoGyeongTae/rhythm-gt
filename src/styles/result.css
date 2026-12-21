@@ -1,0 +1,152 @@
+/* 결과 */
+
+.result {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 40px;
+  max-width: 1120px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+.result header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.result header h1 {
+  font-size: 34px;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.result header p {
+  color: var(--muted);
+}
+
+.result-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 96px;
+}
+
+.result-status {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.rank {
+  font-size: 380px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+}
+
+/* A를 뺀 글자는 왼쪽 여백이 있어 그만큼 당겨 정렬선에 맞춘다. */
+.rank:not([data-rank="A"]) {
+  margin-left: -0.06em;
+}
+
+.result-stats .badge {
+  margin-left: 12px;
+}
+
+.result-stats .score {
+  font-size: 72px;
+}
+
+.result-stats .facts {
+  justify-content: flex-start;
+  gap: 56px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.result-stats .judgments {
+  width: 100%;
+}
+
+.result-stats .judgments dd {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.timings {
+  margin-top: 24px;
+}
+
+.timings dl {
+  display: flex;
+  justify-content: space-between;
+}
+
+.timings dl div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.timings dt {
+  color: var(--timing);
+}
+
+.timings dd {
+  font-weight: 700;
+}
+
+.timing-bar {
+  display: flex;
+  height: 4px;
+  margin-top: 8px;
+  background: var(--hairline);
+}
+
+.timing-bar span {
+  background: var(--timing);
+}
+
+[data-timing="fast"] {
+  --timing: var(--fast);
+}
+
+[data-timing="just"] {
+  --timing: var(--just);
+}
+
+[data-timing="slow"] {
+  --timing: var(--slow);
+}
+
+.result footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+@media (max-width: 1080px) {
+  .rank {
+    font-size: 280px;
+  }
+}
+
+@media (max-width: 820px) {
+  .result-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rank {
+    font-size: 200px;
+  }
+
+  .result footer {
+    flex-wrap: wrap;
+  }
+}
