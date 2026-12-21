@@ -1,11 +1,11 @@
 import { Container, Graphics, Sprite, Text, Texture } from "pixi.js";
-import { useGameStore } from "../store/gameStore";
-import { useSettingsStore } from "../store/settingsStore";
-import { controller } from "./controller";
-import { isLong, type GameEvent, type SessionNote } from "./engine";
+import { useGameStore } from "../../store/gameStore";
+import { useSettingsStore } from "../../store/settingsStore";
+import { controller } from "../controller";
+import { isLong, type GameEvent, type SessionNote } from "../engine/engine";
+import { JUST_WINDOW_MS, type JudgmentKind } from "../engine/judgment";
+import { formatKeyCode } from "../engine/laneKeys";
 import { HitEffects } from "./hitEffects";
-import { JUST_WINDOW_MS, type JudgmentKind } from "./judgment";
-import { formatKeyCode } from "./laneKeys";
 import {
   BAR_LINE_BEATS,
   BODY_WIDTH,

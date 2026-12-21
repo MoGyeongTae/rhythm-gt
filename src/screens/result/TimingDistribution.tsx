@@ -1,4 +1,4 @@
-import type { TimingCounts } from "../game/scoring";
+import type { TimingCounts } from "../../game/engine/scoring";
 
 const ORDER = ["fast", "just", "slow"] as const;
 

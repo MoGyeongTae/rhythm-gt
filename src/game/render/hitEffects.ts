@@ -1,4 +1,4 @@
-import type { GameEvent } from "./engine";
+import type { GameEvent } from "../engine/engine";
 import { JUDGMENT_COLOR, LANES, laneCenterX } from "./playfield";
 import { SpritePool } from "./spritePool";
 import type { EffectTextures } from "./textures";

@@ -1,4 +1,4 @@
-import type { Song } from "../charts/types";
+import type { Song } from "../../charts/types";
 
 const ART: Record<Song["jacket"], React.ReactNode> = {
   rings: (

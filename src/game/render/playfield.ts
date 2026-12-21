@@ -1,5 +1,5 @@
-import type { Lane } from "../charts/types";
-import type { JudgmentKind } from "./judgment";
+import type { Lane } from "../../charts/types";
+import type { JudgmentKind } from "../engine/judgment";
 
 export const COLOR = {
   background: 0x080914,

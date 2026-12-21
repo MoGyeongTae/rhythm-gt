@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { Lane } from "../charts/types";
+import type { Lane } from "../../charts/types";
 import {
   assignLaneKey,
   DEFAULT_LANE_KEYS,
@@ -8,10 +8,10 @@ import {
   isLaneKeyAllowed,
   LANE_KEY_PRESETS,
   type LaneKeys,
-} from "../game/laneKeys";
-import { LANES } from "../game/playfield";
-import { useSettingsStore } from "../store/settingsStore";
-import { useModalDialog } from "../useModalDialog";
+} from "../../game/engine/laneKeys";
+import { LANES } from "../../game/render/playfield";
+import { useModalDialog } from "../../hooks/useModalDialog";
+import { useSettingsStore } from "../../store/settingsStore";
 
 const IDLE_MESSAGE = "바꿀 레인을 선택하세요.";
 const BLOCKED_MESSAGE = "이 키는 쓸 수 없습니다. 글자, 숫자, 기호 키를 누르세요.";

@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { parseLaneKeys, type LaneKeys } from "../game/laneKeys";
-import { readJson, writeJson } from "./storage";
+import { parseLaneKeys, type LaneKeys } from "../game/engine/laneKeys";
+import { readJson, writeJson } from "../utils/storage";
 
 const STORAGE_KEY = "rhythm-gt:settings:v1";
 

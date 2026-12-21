@@ -1,14 +1,14 @@
 import { useEffect, useRef } from "react";
-import { SONGS } from "../charts/catalog";
-import { JudgmentList } from "../components/JudgmentList";
-import { formatScore, formatTime } from "../format";
-import { controller } from "../game/controller";
-import { LANES } from "../game/playfield";
-import { formatAccuracy } from "../game/scoring";
-import { Stage } from "../game/Stage";
-import { useGameStore } from "../store/gameStore";
-import { useSettingsStore } from "../store/settingsStore";
-import { useKeyDown } from "../useKeyDown";
+import { SONGS } from "../../charts/catalog";
+import { JudgmentList } from "../../components/ui/JudgmentList";
+import { controller } from "../../game/controller";
+import { formatAccuracy } from "../../game/engine/scoring";
+import { LANES } from "../../game/render/playfield";
+import { Stage } from "../../game/render/Stage";
+import { useKeyDown } from "../../hooks/useKeyDown";
+import { useGameStore } from "../../store/gameStore";
+import { useSettingsStore } from "../../store/settingsStore";
+import { formatScore, formatTime } from "../../utils/format";
 
 const exit = () => controller.exit();
 const restart = () => controller.restart();

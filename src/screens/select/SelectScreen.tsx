@@ -1,17 +1,17 @@
-import { DIFFICULTIES, SONGS } from "../charts/catalog";
-import { CalibrationDialog } from "../components/CalibrationDialog";
-import { DialogButton } from "../components/DialogButton";
-import { Jacket } from "../components/Jacket";
-import { KeyBindingSetting } from "../components/KeyBindingSetting";
-import { RangeSetting } from "../components/RangeSetting";
-import { ToggleSetting } from "../components/ToggleSetting";
-import { formatIndex, formatOffset, formatTime } from "../format";
-import { controller } from "../game/controller";
-import { calcRank, formatAccuracy } from "../game/scoring";
-import { useGameStore } from "../store/gameStore";
-import { recordKey, useRecordStore, type BestRecord } from "../store/recordStore";
-import { OFFSET, SPEED, useSettingsStore } from "../store/settingsStore";
-import { useKeyDown } from "../useKeyDown";
+import { DIFFICULTIES, SONGS } from "../../charts/catalog";
+import { DialogButton } from "../../components/ui/DialogButton";
+import { RangeSetting } from "../../components/ui/RangeSetting";
+import { ToggleSetting } from "../../components/ui/ToggleSetting";
+import { controller } from "../../game/controller";
+import { calcRank, formatAccuracy } from "../../game/engine/scoring";
+import { useKeyDown } from "../../hooks/useKeyDown";
+import { useGameStore } from "../../store/gameStore";
+import { recordKey, useRecordStore, type BestRecord } from "../../store/recordStore";
+import { OFFSET, SPEED, useSettingsStore } from "../../store/settingsStore";
+import { formatIndex, formatOffset, formatTime } from "../../utils/format";
+import { CalibrationDialog } from "./CalibrationDialog";
+import { Jacket } from "./Jacket";
+import { KeyBindingSetting } from "./KeyBindingSetting";
 
 function formatRank({ accuracy, mark }: BestRecord) {
   const rank = calcRank(accuracy, mark);

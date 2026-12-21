@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { formatOffset } from "../format";
 import {
   Calibrator,
   COUNT_IN_BEATS,
@@ -8,10 +7,11 @@ import {
   medianError,
   MIN_TAPS,
   type CalibrationProgress,
-} from "../game/calibration";
-import { formatLaneKeys } from "../game/laneKeys";
-import { OFFSET, snapOffset, useSettingsStore } from "../store/settingsStore";
-import { useModalDialog } from "../useModalDialog";
+} from "../../game/calibrator";
+import { formatLaneKeys } from "../../game/engine/laneKeys";
+import { useModalDialog } from "../../hooks/useModalDialog";
+import { OFFSET, snapOffset, useSettingsStore } from "../../store/settingsStore";
+import { formatOffset } from "../../utils/format";
 
 type Phase =
   | { name: "ready"; wasHidden: boolean }

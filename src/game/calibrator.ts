@@ -1,6 +1,6 @@
 import { AudioPlayer } from "../audio/player";
 import { renderClicks } from "../audio/synth";
-import { diffMs } from "./judgment";
+import { diffMs } from "./engine/judgment";
 
 /** 120 BPM */
 const BEAT_SEC = 0.5;

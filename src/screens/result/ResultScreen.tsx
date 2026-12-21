@@ -1,11 +1,11 @@
-import { SONGS } from "../charts/catalog";
-import { JudgmentList } from "../components/JudgmentList";
-import { TimingDistribution } from "../components/TimingDistribution";
-import { formatScore } from "../format";
-import { controller } from "../game/controller";
-import { formatAccuracy } from "../game/scoring";
-import { useGameStore } from "../store/gameStore";
-import { useKeyDown } from "../useKeyDown";
+import { SONGS } from "../../charts/catalog";
+import { JudgmentList } from "../../components/ui/JudgmentList";
+import { controller } from "../../game/controller";
+import { formatAccuracy } from "../../game/engine/scoring";
+import { useKeyDown } from "../../hooks/useKeyDown";
+import { useGameStore } from "../../store/gameStore";
+import { formatScore } from "../../utils/format";
+import { TimingDistribution } from "./TimingDistribution";
 
 const exit = () => controller.exit();
 const restart = () => controller.restart();
