@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Difficulty, Song } from "../charts/types";
 import type { SessionResult } from "../game/engine";
+import type { ClearMark } from "../game/scoring";
 import { readJson, writeJson } from "./storage";
 
 const STORAGE_KEY = "rhythm-gt:records:v1";
@@ -9,8 +10,13 @@ export type BestRecord = {
   score: number;
   accuracy: number;
   maxCombo: number;
+  /** 마크를 도입하기 전 형식과 맞추려고 남겨 둔 항목. 화면에는 mark를 쓴다. */
   fullCombo: boolean;
+  mark: ClearMark | null;
 };
+
+/** mark를 읽기 전의 저장값 */
+type StoredRecord = Omit<BestRecord, "mark"> & { mark?: unknown };
 
 type Records = Record<string, BestRecord>;
 
@@ -29,9 +35,19 @@ export function recordKey({ id, difficulties }: Song, difficulty: Difficulty) {
   return version === 1 ? `${id}:${difficulty}` : `${id}:${difficulty}:v${version}`;
 }
 
-function isRecord(value: unknown): value is BestRecord {
+/** 마크가 없거나 잘못됐으면 마크 없음으로 본다. 다른 항목에서 추측하지 않는다. */
+function parseMark(value: unknown): ClearMark | null {
+  return value === "AP" || value === "FC" ? value : null;
+}
+
+function higherMark(a: ClearMark | null, b: ClearMark | null): ClearMark | null {
+  if (a === "AP" || b === "AP") return "AP";
+  return a ?? b;
+}
+
+function isRecord(value: unknown): value is StoredRecord {
   if (typeof value !== "object" || value === null) return false;
-  const { score, accuracy, maxCombo, fullCombo } = value as Partial<BestRecord>;
+  const { score, accuracy, maxCombo, fullCombo } = value as Partial<StoredRecord>;
   return (
     Number.isFinite(score) &&
     Number.isFinite(accuracy) &&
@@ -44,7 +60,9 @@ function loadRecords(): Records {
   const stored = readJson(STORAGE_KEY);
   if (typeof stored !== "object" || stored === null) return {};
   return Object.fromEntries(
-    Object.entries(stored).filter((entry): entry is [string, BestRecord] => isRecord(entry[1])),
+    Object.entries(stored)
+      .filter((entry): entry is [string, StoredRecord] => isRecord(entry[1]))
+      .map(([key, record]) => [key, { ...record, mark: parseMark(record.mark) }]),
   );
 }
 
@@ -59,7 +77,8 @@ export const useRecordStore = create<RecordState>((set, get) => ({
         score: Math.max(previous?.score ?? 0, result.score),
         accuracy: Math.max(previous?.accuracy ?? 0, result.accuracy),
         maxCombo: Math.max(previous?.maxCombo ?? 0, result.maxCombo),
-        fullCombo: (previous?.fullCombo ?? false) || result.fullCombo,
+        fullCombo: (previous?.fullCombo ?? false) || result.mark !== null,
+        mark: higherMark(previous?.mark ?? null, result.mark),
       },
     };
     set({ records });

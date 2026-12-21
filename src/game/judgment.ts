@@ -5,6 +5,11 @@ export const PERFECT_WINDOW_MS = 50;
 export const GOOD_WINDOW_MS = 150;
 export const MISS_WINDOW_MS = 300;
 
+export type TimingKind = "fast" | "just" | "slow";
+
+/** 이 오차(ms)까지는 JUST로 본다. 경계를 포함한다. */
+export const JUST_WINDOW_MS = 25;
+
 /** 초 단위 시각의 차이를 ms로 바꾼다. 1.05 - 1.0 같은 부동소수점 오차가 경계를 넘지 않게 1µs에서 반올림한다. */
 export function diffMs(songTime: number, noteTime: number) {
   return Math.round((songTime - noteTime) * 1e6) / 1e3;
@@ -17,4 +22,10 @@ export function judgeTiming(errorMs: number): Exclude<JudgmentKind, "miss"> | nu
   if (distance <= GOOD_WINDOW_MS) return "good";
   if (distance < MISS_WINDOW_MS) return "bad";
   return null;
+}
+
+/** 입력 오차(ms, 음수면 빠름)를 FAST / JUST / SLOW로 나눈다. */
+export function classifyTiming(errorMs: number): TimingKind {
+  if (Math.abs(errorMs) <= JUST_WINDOW_MS) return "just";
+  return errorMs < 0 ? "fast" : "slow";
 }

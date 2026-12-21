@@ -1,12 +1,23 @@
 import type { ChartNote, Lane } from "../charts/types";
-import { diffMs, GOOD_WINDOW_MS, judgeTiming, MISS_WINDOW_MS, type JudgmentKind } from "./judgment";
+import {
+  classifyTiming,
+  diffMs,
+  GOOD_WINDOW_MS,
+  judgeTiming,
+  MISS_WINDOW_MS,
+  type JudgmentKind,
+  type TimingKind,
+} from "./judgment";
 import {
   calcAccuracy,
+  calcMark,
   calcRank,
   calcScore,
   CLEAR_ACCURACY,
+  type ClearMark,
   type JudgmentCounts,
   type Rank,
+  type TimingCounts,
 } from "./scoring";
 
 /** 롱노트를 누르고 있는 동안 콤보가 오르는 간격(박) */
@@ -29,6 +40,8 @@ export type SessionNote = {
   state: NoteState;
   /** 확정된 판정. 롱노트는 머리 판정이고, 중간에 떼면 miss로 바뀐다. */
   judgment: JudgmentKind | null;
+  /** 맞힌 입력이 빨랐는지 늦었는지. 치지 않았거나 MISS면 null. */
+  timing: TimingKind | null;
   /** 지금까지 받은 틱 수 */
   ticks: number;
   /** 일시정지에서 돌아왔는데 키가 떨어져 있을 때 다시 눌러야 하는 기한. 누르고 있으면 null. */
@@ -60,7 +73,9 @@ export type SessionResult = SessionStats & {
   maxPossibleCombo: number;
   rank: Rank;
   cleared: boolean;
-  fullCombo: boolean;
+  mark: ClearMark | null;
+  /** MISS를 뺀 판정의 분포. 합이 PERFECT + GOOD + BAD와 같다. */
+  timings: TimingCounts;
 };
 
 export function isLong(note: SessionNote) {
@@ -76,6 +91,7 @@ function createNote({ time, lane, duration = 0 }: ChartNote, tickSec: number): S
     tickCount: duration > 0 ? Math.max(1, Math.floor(duration / tickSec + 1e-3)) : 0,
     state: "pending",
     judgment: null,
+    timing: null,
     ticks: 0,
     graceUntil: null,
     droppedAt: null,
@@ -94,6 +110,7 @@ export class GameSession {
   readonly holds: Array<SessionNote | null> = [null, null, null, null];
   private readonly tickSec: number;
   private readonly counts: JudgmentCounts = { perfect: 0, good: 0, bad: 0, miss: 0 };
+  private readonly timings: TimingCounts = { fast: 0, just: 0, slow: 0 };
   private combo = 0;
   private maxCombo = 0;
   private finished = 0;
@@ -172,6 +189,8 @@ export class GameSession {
 
     nearest.judgment = kind;
     this.counts[kind] += 1;
+    nearest.timing = classifyTiming(nearestError);
+    this.timings[nearest.timing] += 1;
     if (isLong(nearest)) {
       nearest.state = "holding";
       this.holds[lane] = nearest;
@@ -211,12 +230,14 @@ export class GameSession {
 
   result(): SessionResult {
     const stats = this.stats();
+    const mark = calcMark(stats.counts, stats.maxCombo, this.maxPossibleCombo);
     return {
       ...stats,
       maxPossibleCombo: this.maxPossibleCombo,
-      rank: calcRank(stats.accuracy),
+      rank: calcRank(stats.accuracy, mark),
       cleared: stats.accuracy >= CLEAR_ACCURACY,
-      fullCombo: this.notes.length > 0 && this.maxCombo === this.maxPossibleCombo,
+      mark,
+      timings: { ...this.timings },
     };
   }
 
@@ -276,7 +297,9 @@ export class GameSession {
 
   private fail(note: SessionNote, at: number): GameEvent {
     if (note.judgment) this.counts[note.judgment] -= 1;
+    if (note.timing) this.timings[note.timing] -= 1;
     note.judgment = "miss";
+    note.timing = null;
     this.counts.miss += 1;
     this.finished += 1;
     this.combo = 0;

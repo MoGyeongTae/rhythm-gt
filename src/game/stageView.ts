@@ -4,7 +4,7 @@ import { useSettingsStore } from "../store/settingsStore";
 import { controller } from "./controller";
 import { isLong, type GameEvent, type SessionNote } from "./engine";
 import { HitEffects } from "./hitEffects";
-import type { JudgmentKind } from "./judgment";
+import { JUST_WINDOW_MS, type JudgmentKind } from "./judgment";
 import { formatKeyCode } from "./laneKeys";
 import {
   BAR_LINE_BEATS,
@@ -61,9 +61,6 @@ const LOST_COLOR = 0x9aa6c4;
 const LOST_ALPHA = 0.25;
 const BODY_ALPHA = 0.8;
 const HOLD_FLICKER_HZ = 9;
-
-/** 이 오차(ms)까지는 FAST / SLOW를 표시하지 않는다. */
-const FAST_SLOW_THRESHOLD_MS = 25;
 
 function createRect(color: number, width: number, height: number) {
   const sprite = new Sprite({ texture: Texture.WHITE, tint: color, anchor: 0.5 });
@@ -434,7 +431,7 @@ export class StageView {
     label.alpha = alpha;
     label.scale.set(1 + LABEL_POP_SCALE[latest.kind] * Math.max(0, 1 - age / LABEL_POP_SEC) ** 2);
 
-    const isOff = latest.kind !== "miss" && Math.abs(latest.errorMs) > FAST_SLOW_THRESHOLD_MS;
+    const isOff = latest.kind !== "miss" && Math.abs(latest.errorMs) > JUST_WINDOW_MS;
     if (!isOff || !useSettingsStore.getState().showFastSlow) return;
     const timing = latest.errorMs < 0 ? this.fast : this.slow;
     timing.visible = true;
