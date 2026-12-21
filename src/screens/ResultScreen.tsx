@@ -1,5 +1,6 @@
 import { SONGS } from "../charts/catalog";
 import { JudgmentList } from "../components/JudgmentList";
+import { TimingDistribution } from "../components/TimingDistribution";
 import { formatScore } from "../format";
 import { controller } from "../game/controller";
 import { formatAccuracy } from "../game/scoring";
@@ -31,7 +32,8 @@ export function ResultScreen() {
         <section className="result-rank" aria-label="랭크">
           <p className="result-status">
             <span>{result.cleared ? "CLEAR" : "FAILED"}</span>
-            {result.fullCombo && <strong className="badge">FULL COMBO</strong>}
+            {result.mark === "AP" && <strong className="badge badge-strong">ALL PERFECT</strong>}
+            {result.mark === "FC" && <strong className="badge">FULL COMBO</strong>}
           </p>
           <p className="rank" data-rank={result.rank}>
             {result.rank}
@@ -58,6 +60,7 @@ export function ResultScreen() {
             </div>
           </dl>
           <JudgmentList counts={result.counts} />
+          <TimingDistribution timings={result.timings} />
         </section>
       </div>
 

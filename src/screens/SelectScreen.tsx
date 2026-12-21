@@ -7,12 +7,17 @@ import { formatIndex, formatTime } from "../format";
 import { controller } from "../game/controller";
 import { calcRank, formatAccuracy } from "../game/scoring";
 import { useGameStore } from "../store/gameStore";
-import { recordKey, useRecordStore } from "../store/recordStore";
+import { recordKey, useRecordStore, type BestRecord } from "../store/recordStore";
 import { OFFSET, SPEED, useSettingsStore } from "../store/settingsStore";
 import { useKeyDown } from "../useKeyDown";
 
 function formatOffset(offsetMs: number) {
   return `${offsetMs > 0 ? "+" : ""}${offsetMs} ms`;
+}
+
+function formatRank({ accuracy, mark }: BestRecord) {
+  const rank = calcRank(accuracy, mark);
+  return mark ? `${rank} · ${mark}` : rank;
 }
 
 export function SelectScreen() {
@@ -132,7 +137,7 @@ export function SelectScreen() {
           </div>
           <div>
             <dt>최고 랭크</dt>
-            <dd>{best ? calcRank(best.accuracy) : "–"}</dd>
+            <dd>{best ? formatRank(best) : "–"}</dd>
           </div>
         </dl>
 

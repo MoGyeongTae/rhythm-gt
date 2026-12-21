@@ -1,7 +1,10 @@
-import type { JudgmentKind } from "./judgment";
+import type { JudgmentKind, TimingKind } from "./judgment";
 
-export type Rank = "S" | "A" | "B" | "C" | "D";
+export type Rank = "S+" | "S" | "A" | "B" | "C" | "D";
 export type JudgmentCounts = Record<JudgmentKind, number>;
+export type TimingCounts = Record<TimingKind, number>;
+/** AP: ALL PERFECT. FC: FULL COMBO. 둘 중 높은 하나만 갖는다. */
+export type ClearMark = "AP" | "FC";
 
 export const MAX_SCORE = 1_000_000;
 /** 만점 중 판정이 차지하는 비율. 나머지는 최대 콤보 비율로 준다. */
@@ -41,7 +44,19 @@ export function calcScore(
   return Math.round(MAX_SCORE * (JUDGMENT_SHARE * judgment + (1 - JUDGMENT_SHARE) * combo));
 }
 
-export function calcRank(accuracy: number): Rank {
+/** 롱노트를 중간에 떼면 콤보가 모자라거나 MISS가 남으므로 둘 다 확인한다. */
+export function calcMark(
+  { good, bad, miss }: JudgmentCounts,
+  maxCombo: number,
+  maxPossibleCombo: number,
+): ClearMark | null {
+  if (maxPossibleCombo === 0 || maxCombo !== maxPossibleCombo || bad > 0 || miss > 0) return null;
+  return good === 0 ? "AP" : "FC";
+}
+
+/** S+는 ALL PERFECT에만 준다. 나머지는 정확도로 정한다. */
+export function calcRank(accuracy: number, mark: ClearMark | null): Rank {
+  if (mark === "AP") return "S+";
   return RANK_FLOOR.find(([, floor]) => accuracy >= floor)?.[0] ?? "D";
 }
 

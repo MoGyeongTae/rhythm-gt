@@ -7,6 +7,9 @@
   --muted: #808088;
   --accent: #f4f4f5;
   --hairline: #27272c;
+  --fast: #60a5fa;
+  --just: #e4e4e7;
+  --slow: #fb923c;
 
   font: 15px/1.5 "Helvetica Neue", Helvetica, Arial, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   font-variant-numeric: tabular-nums;
@@ -647,6 +650,11 @@ dt {
   line-height: 1.4;
 }
 
+.badge-strong {
+  background: var(--accent);
+  color: var(--bg);
+}
+
 .rank {
   font-size: 380px;
   font-weight: 700;
@@ -681,6 +689,52 @@ dt {
 .result-stats .judgments dd {
   font-size: 18px;
   font-weight: 700;
+}
+
+.timings {
+  margin-top: 24px;
+}
+
+.timings dl {
+  display: flex;
+  justify-content: space-between;
+}
+
+.timings dl div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.timings dt {
+  color: var(--timing);
+}
+
+.timings dd {
+  font-weight: 700;
+}
+
+.timing-bar {
+  display: flex;
+  height: 4px;
+  margin-top: 8px;
+  background: var(--hairline);
+}
+
+.timing-bar span {
+  background: var(--timing);
+}
+
+[data-timing="fast"] {
+  --timing: var(--fast);
+}
+
+[data-timing="just"] {
+  --timing: var(--just);
+}
+
+[data-timing="slow"] {
+  --timing: var(--slow);
 }
 
 .result footer {
