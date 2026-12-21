@@ -31,7 +31,7 @@ export function ResultScreen() {
         <section className="result-rank" aria-label="랭크">
           <p className="result-status">
             <span>{result.cleared ? "CLEAR" : "FAILED"}</span>
-            {result.fullCombo && <strong>FULL COMBO</strong>}
+            {result.fullCombo && <strong className="badge">FULL COMBO</strong>}
           </p>
           <p className="rank" data-rank={result.rank}>
             {result.rank}
@@ -41,7 +41,7 @@ export function ResultScreen() {
         <section className="result-stats" aria-label="기록">
           <p className="label">
             Score
-            {result.isNewRecord && <em>최고 기록</em>}
+            {result.isNewRecord && <em className="badge">최고 기록</em>}
           </p>
           <p className="score">{formatScore(result.score)}</p>
           <dl className="facts">

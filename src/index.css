@@ -1,10 +1,12 @@
 :root {
-  --bg: #101012;
-  --surface: #161619;
-  --text: #f2efe9;
-  --muted: #8a867e;
-  --accent: #e05a3a;
-  --hairline: rgba(242, 239, 233, 0.12);
+  --bg: #111113;
+  --surface: #17171a;
+  --sunken: #0c0c0e;
+  --badge: #202024;
+  --text: #f4f4f5;
+  --muted: #808088;
+  --accent: #f4f4f5;
+  --hairline: #27272c;
 
   font: 15px/1.5 "Helvetica Neue", Helvetica, Arial, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   font-variant-numeric: tabular-nums;
@@ -65,7 +67,7 @@ dt {
 .button {
   height: 52px;
   padding: 0 24px;
-  border: 1px solid rgba(242, 239, 233, 0.28);
+  border: 1px solid var(--hairline);
   border-radius: 2px;
   font-weight: 700;
   text-align: center;
@@ -84,8 +86,8 @@ dt {
 }
 
 .button-primary:hover:enabled {
-  border-color: var(--text);
-  background: var(--text);
+  border-color: #fff;
+  background: #fff;
 }
 
 .button:disabled {
@@ -96,9 +98,9 @@ dt {
 
 .select {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 400px;
   align-content: center;
-  gap: 96px;
+  gap: 72px;
   max-width: 1120px;
   min-height: 100dvh;
   margin: 0 auto;
@@ -129,7 +131,7 @@ dt {
   padding: 24px 0;
   border-bottom: 1px solid var(--hairline);
   color: var(--muted);
-  transition: color 120ms;
+  transition: color 120ms, border-color 120ms;
 }
 
 .track > :last-child {
@@ -148,8 +150,12 @@ dt {
   color: var(--text);
 }
 
+.track[aria-current="true"] {
+  border-color: var(--text);
+}
+
 .track[aria-current="true"] .track-index {
-  color: var(--accent);
+  font-weight: 700;
 }
 
 .settings {
@@ -239,9 +245,9 @@ dt {
 }
 
 .select-keys {
-  /* 오른쪽 시작 버튼의 아래 끝에 맞춘다. 36px은 오류 문구 자리다. */
+  /* 오른쪽 시작 버튼의 아래 끝에 맞춘다. 41px은 오류 문구 자리와 패널 여백, 테두리다. */
   margin-top: auto;
-  padding: 32px 0 36px;
+  padding: 32px 0 41px;
   color: var(--muted);
   font-size: 13px;
 }
@@ -249,6 +255,9 @@ dt {
 .select-detail {
   display: flex;
   flex-direction: column;
+  padding: 24px 24px 4px;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
 }
 
 .jacket {
@@ -256,7 +265,7 @@ dt {
   width: 100%;
   aspect-ratio: 1;
   border: 1px solid var(--hairline);
-  background: var(--surface);
+  background: var(--sunken);
 }
 
 .jacket-line {
@@ -270,7 +279,7 @@ dt {
 }
 
 .jacket-ink {
-  fill: var(--text);
+  fill: var(--muted);
 }
 
 .jacket-accent {
@@ -333,7 +342,10 @@ dt {
 /* 인게임 */
 
 .play {
+  /* 메뉴 화면 톤이 바뀌어도 인게임 색은 그대로 둔다. */
   --bg: #080914;
+  --text: #f2efe9;
+  --muted: #8a867e;
   --accent: #38e8ff;
 
   display: grid;
@@ -341,6 +353,7 @@ dt {
   height: 100dvh;
   overflow: hidden;
   background: var(--bg);
+  color: var(--text);
 }
 
 .progress {
@@ -505,14 +518,21 @@ dt {
 
 .result-status {
   display: flex;
-  gap: 24px;
+  align-items: center;
+  gap: 16px;
   font-size: 22px;
   font-weight: 700;
 }
 
-.result-status strong {
-  font-weight: inherit;
-  color: var(--accent);
+.badge {
+  padding: 4px 10px;
+  border-radius: 2px;
+  background: var(--badge);
+  color: var(--text);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .rank {
@@ -527,14 +547,8 @@ dt {
   margin-left: -0.06em;
 }
 
-.rank[data-rank="D"] {
-  color: var(--muted);
-}
-
-.result-stats .label em {
+.result-stats .badge {
   margin-left: 12px;
-  color: var(--accent);
-  font-style: normal;
 }
 
 .result-stats .score {
