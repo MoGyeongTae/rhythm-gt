@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { getNoteCount } from "../../charts/types";
 import { calcRank, formatAccuracy } from "../../game/engine/scoring";
 import { useGameStore, useSelection } from "../../store/gameStore";
 import { recordKey, useRecordStore, type BestRecord } from "../../store/recordStore";
@@ -31,7 +32,7 @@ export function SongDetail({ onStart }: { onStart: () => void }) {
 
   return (
     <section className="select-detail" aria-label="선택한 곡">
-      <Jacket song={song} />
+      <Jacket key={song.id} song={song} />
 
       <div ref={tabsRef} className="tabs" role="group" aria-label="난이도">
         {song.charts.map((item) => (
@@ -50,7 +51,7 @@ export function SongDetail({ onStart }: { onStart: () => void }) {
       <dl className="facts">
         <div>
           <dt>노트 수</dt>
-          <dd>{chart ? chart.notes.length : "–"}</dd>
+          <dd>{chart ? getNoteCount(chart) : "–"}</dd>
         </div>
         <div>
           <dt>최고 정확도</dt>

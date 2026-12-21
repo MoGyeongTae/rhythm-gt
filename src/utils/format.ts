@@ -11,6 +11,11 @@ export function formatOffset(offsetMs: number) {
   return `${offsetMs > 0 ? "+" : ""}${offsetMs} ms`;
 }
 
+/** 1MB는 1,000,000바이트로 센다. 아주 작아도 0으로 보이지 않게 한다. */
+export function formatMegabytes(bytes: number) {
+  return `${Math.max(0.1, bytes / 1_000_000).toFixed(1)} MB`;
+}
+
 export function formatIndex(index: number) {
   return String(index + 1).padStart(2, "0");
 }

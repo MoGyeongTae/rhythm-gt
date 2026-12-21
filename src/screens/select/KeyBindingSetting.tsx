@@ -6,7 +6,7 @@ import { KeyBindingDialog } from "./KeyBindingDialog";
 export function KeyBindingSetting({ disabled }: { disabled: boolean }) {
   const laneKeys = useSettingsStore((state) => state.laneKeys);
   return (
-    <DialogButton disabled={disabled} dialog={KeyBindingDialog}>
+    <DialogButton disabled={disabled} dialog={(onClose) => <KeyBindingDialog onClose={onClose} />}>
       키 설정 <span>[{formatLaneKeys(laneKeys)}]</span>
     </DialogButton>
   );

@@ -5,6 +5,7 @@ import { useKeyDown } from "../../hooks/useKeyDown";
 import { useGameStore } from "../../store/gameStore";
 import { loadPlayScreen } from "../play/loadPlayScreen";
 import { CalibrationDialog } from "./CalibrationDialog";
+import { ImportPanel } from "./ImportPanel";
 import { KeyBindingSetting } from "./KeyBindingSetting";
 import { SettingsPanel } from "./SettingsPanel";
 import { SongDetail } from "./SongDetail";
@@ -39,13 +40,17 @@ export function SelectScreen() {
   return (
     <main className="select">
       <section className="select-list" aria-label="곡 목록">
-        <h1>rhythm-gt</h1>
+        <ImportPanel />
         <TrackList />
         <SettingsPanel />
         <div className="select-foot">
           <div className="select-actions">
             <KeyBindingSetting disabled={isLoading} />
-            <DialogButton disabled={isLoading} dialog={CalibrationDialog} onOpenChange={setIsCalibrating}>
+            <DialogButton
+              disabled={isLoading}
+              dialog={(onClose) => <CalibrationDialog onClose={onClose} />}
+              onOpenChange={setIsCalibrating}
+            >
               싱크 보정
             </DialogButton>
           </div>
