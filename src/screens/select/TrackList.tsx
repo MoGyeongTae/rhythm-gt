@@ -1,19 +1,24 @@
-import { SONGS } from "../../charts/catalog";
-import { useGameStore } from "../../store/gameStore";
+import { useGameStore, useSelection } from "../../store/gameStore";
+import { useLibraryStore } from "../../store/libraryStore";
 import { formatIndex, formatTime } from "../../utils/format";
 
 export function TrackList() {
-  const { songIndex, isLoading, selectSong } = useGameStore();
+  const songs = useLibraryStore((state) => state.songs);
+  const { song } = useSelection();
+  const { isLoading, selectSong } = useGameStore();
+
+  if (songs.length === 0) return <p>곡이 없습니다.</p>;
+
   return (
     <ol>
-      {SONGS.map((item, index) => (
+      {songs.map((item, index) => (
         <li key={item.id}>
           <button
             type="button"
             className="track"
-            aria-current={index === songIndex}
+            aria-current={item === song}
             disabled={isLoading}
-            onClick={() => selectSong(index)}
+            onClick={() => selectSong(item.id)}
           >
             <span className="track-index">{formatIndex(index)}</span>
             <span className="track-title">{item.title}</span>

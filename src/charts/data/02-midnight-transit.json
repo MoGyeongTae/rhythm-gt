@@ -4,7 +4,7 @@
   "artist": "rhythm-gt",
   "bpm": 136,
   "durationSec": 33.5,
-  "jacket": "horizon",
+  "jacket": { "type": "preset", "preset": "horizon" },
   "audio": {
     "type": "synth",
     "score": {
@@ -98,8 +98,10 @@
       ]
     }
   },
-  "difficulties": {
-    "NORMAL": {
+  "charts": [
+    {
+      "id": "NORMAL",
+      "name": "NORMAL",
       "level": 4,
       "version": 2,
       "notes": [
@@ -130,7 +132,9 @@
         { "time": 31.764706, "lane": 0, "duration": 0.882353 }, { "time": 31.764706, "lane": 3, "duration": 0.882353 }
       ]
     },
-    "HARD": {
+    {
+      "id": "HARD",
+      "name": "HARD",
       "level": 8,
       "version": 2,
       "notes": [
@@ -186,5 +190,5 @@
         { "time": 31.764706, "lane": 0, "duration": 0.882353 }, { "time": 31.764706, "lane": 3, "duration": 0.882353 }
       ]
     }
-  }
+  ]
 }

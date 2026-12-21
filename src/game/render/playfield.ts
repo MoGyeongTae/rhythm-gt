@@ -55,9 +55,6 @@ export const KEYCAP_Y = KEY_AREA_HEIGHT / 2 + 6;
 /** 판정선 중앙에서 키캡 상단까지. 노트는 이 아래로 보이지 않는다. */
 export const KEYCAP_TOP = KEYCAP_Y - KEYCAP_SIZE / 2;
 
-/** 마디선 간격(박) */
-export const BAR_LINE_BEATS = 2;
-
 /** 배속 1.0x에서 노트가 화면 위 끝부터 판정선까지 내려오는 시간(초) */
 const BASE_TRAVEL_SEC = 2.4;
 

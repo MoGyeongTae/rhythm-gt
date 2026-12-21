@@ -1,6 +1,5 @@
-import { DIFFICULTIES, SONGS } from "../../charts/catalog";
 import { calcRank, formatAccuracy } from "../../game/engine/scoring";
-import { useGameStore } from "../../store/gameStore";
+import { useGameStore, useSelection } from "../../store/gameStore";
 import { recordKey, useRecordStore, type BestRecord } from "../../store/recordStore";
 import { Jacket } from "./Jacket";
 
@@ -10,24 +9,27 @@ function formatRank({ accuracy, mark }: BestRecord) {
 }
 
 export function SongDetail({ onStart }: { onStart: () => void }) {
-  const { songIndex, difficulty, isLoading, error, selectDifficulty } = useGameStore();
-  const song = SONGS[songIndex];
-  const best = useRecordStore((state) => state.records[recordKey(song, difficulty)]);
+  const { song, chart } = useSelection();
+  const { isLoading, error, selectChart } = useGameStore();
+  const records = useRecordStore((state) => state.records);
+
+  if (!song) return null;
+  const best = chart && records[recordKey(song, chart)];
 
   return (
     <section className="select-detail" aria-label="선택한 곡">
       <Jacket song={song} />
 
       <div className="tabs" role="group" aria-label="난이도">
-        {DIFFICULTIES.map((item) => (
+        {song.charts.map((item) => (
           <button
-            key={item}
+            key={item.id}
             type="button"
-            aria-pressed={item === difficulty}
+            aria-pressed={item === chart}
             disabled={isLoading}
-            onClick={() => selectDifficulty(item)}
+            onClick={() => selectChart(item.id)}
           >
-            {item} <span>{song.difficulties[item].level}</span>
+            {item.name} <span>{item.level}</span>
           </button>
         ))}
       </div>
@@ -35,7 +37,7 @@ export function SongDetail({ onStart }: { onStart: () => void }) {
       <dl className="facts">
         <div>
           <dt>노트 수</dt>
-          <dd>{song.difficulties[difficulty].notes.length}</dd>
+          <dd>{chart ? chart.notes.length : "–"}</dd>
         </div>
         <div>
           <dt>최고 정확도</dt>
@@ -47,7 +49,12 @@ export function SongDetail({ onStart }: { onStart: () => void }) {
         </div>
       </dl>
 
-      <button type="button" className="button button-primary" disabled={isLoading} onClick={onStart}>
+      <button
+        type="button"
+        className="button button-primary"
+        disabled={isLoading || !chart}
+        onClick={onStart}
+      >
         {isLoading ? "음원 준비 중" : "START PLAY (Enter)"}
       </button>
       <p className="select-error" role="alert">

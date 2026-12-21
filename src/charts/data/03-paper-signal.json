@@ -4,7 +4,7 @@
   "artist": "rhythm-gt",
   "bpm": 150,
   "durationSec": 33.5,
-  "jacket": "stairs",
+  "jacket": { "type": "preset", "preset": "stairs" },
   "audio": {
     "type": "synth",
     "score": {
@@ -98,8 +98,10 @@
       ]
     }
   },
-  "difficulties": {
-    "NORMAL": {
+  "charts": [
+    {
+      "id": "NORMAL",
+      "name": "NORMAL",
       "level": 5,
       "version": 2,
       "notes": [
@@ -135,7 +137,9 @@
         { "time": 31.6, "lane": 2 }, { "time": 31.8, "lane": 1 }, { "time": 32, "lane": 0, "duration": 0.8 }, { "time": 32, "lane": 3, "duration": 0.8 }
       ]
     },
-    "HARD": {
+    {
+      "id": "HARD",
+      "name": "HARD",
       "level": 9,
       "version": 2,
       "notes": [
@@ -202,5 +206,5 @@
         { "time": 32, "lane": 3, "duration": 0.8 }
       ]
     }
-  }
+  ]
 }

@@ -1,9 +1,8 @@
-import { SONGS } from "../../charts/catalog";
 import { JudgmentList } from "../../components/ui/JudgmentList";
 import { controller } from "../../game/controller";
 import { formatAccuracy } from "../../game/engine/scoring";
 import { useKeyDown } from "../../hooks/useKeyDown";
-import { useGameStore } from "../../store/gameStore";
+import { useGameStore, type Round } from "../../store/gameStore";
 import { formatScore } from "../../utils/format";
 import { TimingDistribution } from "./TimingDistribution";
 
@@ -11,9 +10,8 @@ const exit = () => controller.exit();
 const restart = () => controller.restart();
 const KEYS = { Escape: exit, KeyR: restart };
 
-export function ResultScreen() {
-  const { songIndex, difficulty, result } = useGameStore();
-  const song = SONGS[songIndex];
+export function ResultScreen({ round: { song, chart } }: { round: Round }) {
+  const result = useGameStore((state) => state.result);
 
   useKeyDown(KEYS);
 
@@ -24,7 +22,7 @@ export function ResultScreen() {
       <header>
         <h1>{song.title}</h1>
         <p>
-          {difficulty} {song.difficulties[difficulty].level}
+          {chart.name} {chart.level}
         </p>
       </header>
 

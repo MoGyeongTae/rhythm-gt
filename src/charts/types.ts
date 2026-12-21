@@ -1,18 +1,28 @@
 export type Lane = 0 | 1 | 2 | 3;
-export type Difficulty = "NORMAL" | "HARD";
 
 export type ChartNote = {
   time: number;
   lane: Lane;
-  /** 누르고 있어야 하는 시간(초). 없거나 0이면 단타, 0보다 크면 롱노트다. */
+  /** 누르고 있어야 하는 시간(초). 0보다 크면 롱노트이고, 단타에는 적지 않는다. */
   duration?: number;
 };
 
+/** time부터 한 박의 길이가 beatSec초다. */
+export type TimingPoint = { time: number; beatSec: number };
+
 export type Chart = {
+  /** 곡 안에서 겹치지 않는 값. 기록 키에 들어가므로 바꾸지 않는다. */
+  id: string;
+  /** 화면에 보이는 난이도 이름 */
+  name: string;
   level: number;
   /** 노트를 바꾸면 올린다. 버전이 다르면 최고 기록을 따로 저장한다. */
   version: number;
   notes: ChartNote[];
+  /** 마디선과 롱노트 틱의 박자. 없으면 0초부터 끝까지 곡의 bpm을 쓴다. */
+  timingPoints?: TimingPoint[];
+  /** 이 채보만 다른 음원을 쓸 때 적는다. 없으면 곡의 음원을 쓴다. */
+  audio?: AudioSource;
 };
 
 export type SynthVoice = "kick" | "snare" | "hat" | "openhat" | "bass" | "lead" | "pluck" | "pad";
@@ -35,15 +45,24 @@ export type SynthScore = {
   tracks: SynthTrack[];
 };
 
-export type AudioSource = { type: "file"; url: string } | { type: "synth"; score: SynthScore };
+export type AudioSource =
+  | { type: "file"; url: string }
+  | { type: "synth"; score: SynthScore }
+  | { type: "blob"; load: () => Promise<Blob> };
+
+export type Jacket =
+  | { type: "preset"; preset: "rings" | "horizon" | "stairs" }
+  | { type: "image"; url: string };
 
 export type Song = {
   id: string;
   title: string;
   artist: string;
+  /** 화면에 보이는 BPM. 변속은 채보의 timingPoints에 적는다. */
   bpm: number;
   durationSec: number;
-  jacket: "rings" | "horizon" | "stairs";
+  jacket: Jacket;
   audio: AudioSource;
-  difficulties: Record<Difficulty, Chart>;
+  /** 화면에 보이는 순서 */
+  charts: Chart[];
 };

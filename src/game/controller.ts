@@ -1,10 +1,10 @@
 import { AudioPlayer } from "../audio/player";
-import { SONGS } from "../charts/catalog";
-import type { Difficulty, Lane, Song } from "../charts/types";
-import { EMPTY_STATS, useGameStore } from "../store/gameStore";
+import type { Lane } from "../charts/types";
+import { EMPTY_STATS, getSelection, useGameStore, type Round } from "../store/gameStore";
 import { useRecordStore } from "../store/recordStore";
 import { useSettingsStore } from "../store/settingsStore";
 import { GameSession, type GameEvent } from "./engine/engine";
+import { barLineTimes, resolveTimingPoints } from "./engine/timing";
 import { LANES } from "./render/playfield";
 
 const LEAD_IN_SEC = 1.5;
@@ -14,17 +14,18 @@ const MAX_EVENTS = 24;
 /** 재개한 뒤 놓친 롱노트 키를 다시 누를 수 있는 시간 */
 const RESUME_GRACE_SEC = 0.8;
 
-type Round = {
-  song: Song;
-  difficulty: Difficulty;
+type ActiveRound = Round & {
   buffer: AudioBuffer;
   session: GameSession;
+  barLines: readonly number[];
 };
+
+const NO_BAR_LINES: readonly number[] = [];
 
 /** 오디오 시각, 판정 세션, 화면 상태를 잇는다. React 밖에서 한 판의 진행을 맡는다. */
 class GameController {
   private readonly player = new AudioPlayer();
-  private round: Round | null = null;
+  private round: ActiveRound | null = null;
   private frameId = 0;
   /** 로딩 중에 취소하면 이전 요청의 결과를 버린다. */
   private loadToken = 0;
@@ -36,8 +37,9 @@ class GameController {
   readonly pressedAt: number[] = [-Infinity, -Infinity, -Infinity, -Infinity];
   readonly releasedAt: number[] = [-Infinity, -Infinity, -Infinity, -Infinity];
 
-  get song() {
-    return this.round?.song ?? null;
+  /** 이번 판의 마디선 시각. 시간순이고 판마다 한 번만 구한다. */
+  get barLines() {
+    return this.round?.barLines ?? NO_BAR_LINES;
   }
 
   get session() {
@@ -55,17 +57,19 @@ class GameController {
   }
 
   async start() {
-    const { screen, songIndex, difficulty, isLoading } = useGameStore.getState();
+    const { screen, isLoading } = useGameStore.getState();
     if (isLoading || screen !== "select") return;
-    const song = SONGS[songIndex];
+    // 여기서 정한 곡과 채보로 시작한다. 로딩하는 동안 목록이나 선택이 바뀌어도 따라가지 않는다.
+    const { song, chart } = getSelection();
+    if (!song || !chart) return;
     this.loadToken += 1;
     const token = this.loadToken;
     useGameStore.setState({ isLoading: true, error: null });
 
     try {
       this.player.unlock();
-      const buffer = await this.player.load(song);
-      if (token === this.loadToken) this.begin(song, difficulty, buffer);
+      const buffer = await this.player.load(song, chart);
+      if (token === this.loadToken) this.begin({ song, chart }, buffer);
     } catch (error) {
       if (token !== this.loadToken) return;
       console.warn(error);
@@ -79,8 +83,8 @@ class GameController {
 
   restart() {
     if (!this.round) return;
-    const { song, difficulty, buffer } = this.round;
-    this.begin(song, difficulty, buffer);
+    const { song, chart, buffer } = this.round;
+    this.begin({ song, chart }, buffer);
   }
 
   togglePause() {
@@ -113,7 +117,13 @@ class GameController {
     this.player.stop();
     this.round = null;
     this.releaseAll();
-    useGameStore.setState({ screen: "select", isPaused: false, isLoading: false, result: null });
+    useGameStore.setState({
+      screen: "select",
+      round: null,
+      isPaused: false,
+      isLoading: false,
+      result: null,
+    });
   }
 
   press(lane: Lane) {
@@ -142,10 +152,16 @@ class GameController {
     this.player.dispose();
   }
 
-  private begin(song: Song, difficulty: Difficulty, buffer: AudioBuffer) {
+  private begin(round: Round, buffer: AudioBuffer) {
     cancelAnimationFrame(this.frameId);
-    const session = new GameSession(song.difficulties[difficulty].notes, song.bpm);
-    this.round = { song, difficulty, buffer, session };
+    const { song, chart } = round;
+    const timingPoints = resolveTimingPoints(chart.timingPoints, song.bpm);
+    this.round = {
+      ...round,
+      buffer,
+      session: new GameSession(chart.notes, timingPoints),
+      barLines: barLineTimes(timingPoints, song.durationSec),
+    };
     this.events.length = 0;
     this.releaseAll();
     this.pressedAt.fill(-Infinity);
@@ -153,6 +169,7 @@ class GameController {
     this.player.play(buffer, LEAD_IN_SEC);
     useGameStore.setState({
       screen: "play",
+      round,
       isLoading: false,
       isPaused: false,
       stats: EMPTY_STATS,
@@ -205,11 +222,11 @@ class GameController {
     useGameStore.setState({ stats: this.round.session.stats() });
   }
 
-  private finish({ session, song, difficulty }: Round) {
+  private finish({ session, song, chart }: ActiveRound) {
     cancelAnimationFrame(this.frameId);
     this.player.stop();
     const result = session.result();
-    const isNewRecord = useRecordStore.getState().submit(song, difficulty, result);
+    const isNewRecord = useRecordStore.getState().submit(song, chart, result);
     useGameStore.setState({ screen: "result", result: { ...result, isNewRecord } });
   }
 }
