@@ -227,3 +227,25 @@ function normalize(data: Float32Array) {
   const scale = PEAK / peak;
   for (let i = 0; i < data.length; i += 1) data[i] *= scale;
 }
+
+const CLICK_SEC = 0.06;
+const CLICK_DECAY_SEC = 0.012;
+const CLICK_GAIN = 0.6;
+
+export type Click = { time: number; frequency: number };
+
+/** 메트로놈 클릭을 정해진 시각에 넣은 버퍼. 첫 샘플부터 소리가 나서 클릭 시각이 곧 박자다. */
+export function renderClicks(clicks: readonly Click[]) {
+  const duration = Math.max(...clicks.map(({ time }) => time)) + CLICK_SEC;
+  const buffer = new AudioBuffer({ length: Math.ceil(duration * SAMPLE_RATE), sampleRate: SAMPLE_RATE });
+  const data = buffer.getChannelData(0);
+  for (const { time, frequency } of clicks) {
+    const start = Math.round(time * SAMPLE_RATE);
+    for (let i = 0; i < CLICK_SEC * SAMPLE_RATE && start + i < data.length; i += 1) {
+      const t = i / SAMPLE_RATE;
+      const envelope = Math.exp(-t / CLICK_DECAY_SEC) * (1 - t / CLICK_SEC);
+      data[start + i] = CLICK_GAIN * envelope * Math.sin(2 * Math.PI * frequency * t);
+    }
+  }
+  return buffer;
+}

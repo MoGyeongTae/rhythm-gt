@@ -7,6 +7,10 @@ export function formatScore(score: number) {
   return score.toLocaleString("en-US");
 }
 
+export function formatOffset(offsetMs: number) {
+  return `${offsetMs > 0 ? "+" : ""}${offsetMs} ms`;
+}
+
 export function formatIndex(index: number) {
   return String(index + 1).padStart(2, "0");
 }

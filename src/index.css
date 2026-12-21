@@ -247,7 +247,7 @@ dt {
   background: var(--accent);
 }
 
-.key-setting {
+.dialog-button {
   height: 40px;
   padding: 0 16px;
   border: 1px solid var(--hairline);
@@ -257,16 +257,16 @@ dt {
   transition: border-color 120ms;
 }
 
-.key-setting:hover:enabled {
+.dialog-button:hover:enabled {
   border-color: var(--text);
 }
 
-.key-setting span {
+.dialog-button span {
   margin-left: 8px;
   font-weight: 700;
 }
 
-.key-dialog {
+.dialog {
   width: 520px;
   max-width: calc(100vw - 48px);
   padding: 24px;
@@ -275,11 +275,15 @@ dt {
   color: var(--text);
 }
 
-.key-dialog::backdrop {
+.dialog:focus {
+  outline: none;
+}
+
+.dialog::backdrop {
   background: rgba(0, 0, 0, 0.64);
 }
 
-.key-dialog h2 {
+.dialog h2 {
   margin: 0 0 20px;
   font-size: 22px;
   letter-spacing: -0.02em;
@@ -322,29 +326,31 @@ dt {
   font-size: 15px;
 }
 
-.key-message {
+.dialog-message {
   min-height: 40px;
   margin: 12px 0;
   color: var(--muted);
   font-size: 13px;
 }
 
-.key-presets,
-.key-dialog footer {
+.key-presets {
   display: grid;
   gap: 8px;
-}
-
-.key-presets {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.key-dialog footer {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.dialog footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 24px;
 }
 
-.key-dialog .button {
+.dialog footer .button {
+  flex: 1 1 104px;
+}
+
+.dialog .button {
   height: 44px;
   padding: 0 8px;
 }
@@ -352,6 +358,72 @@ dt {
 .key-presets [aria-pressed="true"] {
   border-color: var(--muted);
   background: var(--badge);
+}
+
+.calibration {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 160px;
+  padding: 0 20px;
+  border: 1px solid var(--hairline);
+  background: var(--sunken);
+}
+
+.calibration-value {
+  font-size: 52px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.3;
+}
+
+.calibration-value[data-count-in] {
+  color: var(--muted);
+}
+
+.calibration-head {
+  display: flex;
+  justify-content: space-between;
+}
+
+.calibration-cells {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.calibration-cells span {
+  height: 12px;
+  border: 1px solid var(--hairline);
+}
+
+.calibration-cells [data-current] {
+  border-color: var(--text);
+}
+
+.calibration-cells [data-hit] {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .calibration-pulse {
+    transform-origin: left;
+    animation: calibration-pulse 240ms ease-out;
+  }
+}
+
+@keyframes calibration-pulse {
+  from {
+    transform: scale(1.16);
+  }
+}
+
+.select-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .select-foot {

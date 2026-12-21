@@ -1,19 +1,17 @@
 import { DIFFICULTIES, SONGS } from "../charts/catalog";
+import { CalibrationDialog } from "../components/CalibrationDialog";
+import { DialogButton } from "../components/DialogButton";
 import { Jacket } from "../components/Jacket";
 import { KeyBindingSetting } from "../components/KeyBindingSetting";
 import { RangeSetting } from "../components/RangeSetting";
 import { ToggleSetting } from "../components/ToggleSetting";
-import { formatIndex, formatTime } from "../format";
+import { formatIndex, formatOffset, formatTime } from "../format";
 import { controller } from "../game/controller";
 import { calcRank, formatAccuracy } from "../game/scoring";
 import { useGameStore } from "../store/gameStore";
 import { recordKey, useRecordStore, type BestRecord } from "../store/recordStore";
 import { OFFSET, SPEED, useSettingsStore } from "../store/settingsStore";
 import { useKeyDown } from "../useKeyDown";
-
-function formatOffset(offsetMs: number) {
-  return `${offsetMs > 0 ? "+" : ""}${offsetMs} ms`;
-}
 
 function formatRank({ accuracy, mark }: BestRecord) {
   const rank = calcRank(accuracy, mark);
@@ -104,7 +102,12 @@ export function SelectScreen() {
         </div>
 
         <div className="select-foot">
-          <KeyBindingSetting disabled={isLoading} />
+          <div className="select-actions">
+            <KeyBindingSetting disabled={isLoading} />
+            <DialogButton disabled={isLoading} dialog={CalibrationDialog}>
+              싱크 보정
+            </DialogButton>
+          </div>
           <p>↑ ↓ 곡 선택&emsp;← → 난이도&emsp;Enter 시작</p>
         </div>
       </section>
