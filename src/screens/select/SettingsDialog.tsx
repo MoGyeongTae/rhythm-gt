@@ -9,6 +9,7 @@ import { JUDGE_LINE, OFFSET, SPEED, useSettingsStore } from "../../store/setting
 import { formatOffset, formatSpeed } from "../../utils/format";
 import { CalibrationDialog } from "./CalibrationDialog";
 import { KeyBindingDialog } from "./KeyBindingDialog";
+import { NotePreview } from "./NotePreview";
 
 const NOTE_THICKNESS_OPTIONS = [
   { value: "normal", label: "보통" },
@@ -168,13 +169,16 @@ function SettingsForm({ returnedFrom, onOpen, onClose }: SettingsFormProps) {
             checked={previewAudio}
             onChange={setPreviewAudio}
           />
-          <SegmentSetting
-            label="노트 두께"
-            hint="사각형 노트의 세로 두께"
-            value={noteThickness}
-            options={NOTE_THICKNESS_OPTIONS}
-            onChange={setNoteThickness}
-          />
+          <div className="note-setting">
+            <SegmentSetting
+              label="노트 두께"
+              hint="사각형 노트의 세로 두께"
+              value={noteThickness}
+              options={NOTE_THICKNESS_OPTIONS}
+              onChange={setNoteThickness}
+            />
+            <NotePreview thickness={noteThickness} />
+          </div>
         </section>
       </div>
 

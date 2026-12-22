@@ -15,6 +15,7 @@ import {
   laneCenterX,
 } from "./playfield";
 import { createRect, createText, fadeOut } from "./primitives";
+import { LINE_GLOW_ALPHA, LINE_GLOW_HEIGHT, LINE_HALO_ALPHA, LINE_HALO_HEIGHT } from "./stageStyle";
 import type { EffectTextures } from "./textures";
 
 const KEYCAP_RADIUS = 6;
@@ -27,9 +28,6 @@ const BEAM_HEIGHT = 420;
 const BEAM_ALPHA = 0.41;
 const BEAM_FADE_MS = 140;
 const MISS_FLASH_SEC = 0.28;
-/** 흰 판정선 뒤로 넓게 번지는 빛과, 바로 위아래에 붙는 띠의 알파 */
-const LINE_GLOW_ALPHA = 0.42;
-const LINE_HALO_ALPHA = 0.46;
 const DECK_RADIUS = 8;
 /** 키캡 아래 띠에 적는 기어 이름과 배속의 중심 */
 const DECK_LABEL_Y = DECK_BOTTOM - 11;
@@ -74,8 +72,8 @@ export class Gear {
       alpha: LINE_GLOW_ALPHA,
     });
     glow.blendMode = "add";
-    glow.setSize(STAGE_WIDTH, 48);
-    const halo = createRect(COLOR.cyan, STAGE_WIDTH, JUDGE_LINE_HEIGHT + 4);
+    glow.setSize(STAGE_WIDTH, LINE_GLOW_HEIGHT);
+    const halo = createRect(COLOR.cyan, STAGE_WIDTH, LINE_HALO_HEIGHT);
     halo.alpha = LINE_HALO_ALPHA;
     const line = createRect(0xffffff, STAGE_WIDTH, JUDGE_LINE_HEIGHT);
     for (const part of [glow, halo, line]) part.x = STAGE_WIDTH / 2;

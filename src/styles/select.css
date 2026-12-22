@@ -346,8 +346,8 @@
 }
 
 .settings-body section {
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   gap: 20px;
 }
 
@@ -364,9 +364,69 @@
   gap: 8px;
 }
 
+/* 두 칸으로 놓이면 짧은 왼쪽 칸은 버튼을 쌓고 항목 사이를 고르게 벌려 양쪽의 아래 끝을 맞춘다. */
+@media (min-width: 641px) {
+  .settings-body .setting + * {
+    margin-top: auto;
+  }
+
+  .settings-actions {
+    flex-direction: column;
+  }
+}
+
 @media (max-width: 640px) {
   .settings-body {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.note-setting {
+  display: grid;
+  gap: 12px;
+}
+
+/* 노트 미리보기. 스테이지를 폭에 맞춰 줄여 그리며, 치수와 색은 NotePreview가 게임의 값으로 넣는다. */
+.note-preview {
+  position: relative;
+  height: 72px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  container-type: inline-size;
+}
+
+/* 원점은 판정선의 왼쪽 끝이다. 한 칸으로 쌓여 넓어져도 노트가 창 높이를 넘지 않게 폭을 묶는다. */
+.note-preview-stage {
+  --stage-px: calc(min(100cqw, 320px) / var(--stage-width));
+  position: absolute;
+  bottom: calc(18 * var(--stage-px));
+  left: max(0px, (100cqw - 320px) / 2);
+  width: min(100cqw, 320px);
+  height: 0;
+}
+
+.note-preview-stage i {
+  position: absolute;
+}
+
+/* 판정선부터 창 위쪽 끝까지. 넘치는 부분은 창이 자른다. */
+.note-preview-stage .note-preview-lanes,
+.note-preview-stage .note-preview-separator {
+  bottom: 0;
+  height: 72px;
+}
+
+.note-preview-lanes {
+  width: 100%;
+}
+
+.note-preview-separator {
+  width: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .note-preview-note {
+    transition: height 160ms ease-out, bottom 160ms ease-out, border-radius 160ms ease-out;
   }
 }
 

@@ -18,13 +18,13 @@ import {
 } from "./playfield";
 import { createRect } from "./primitives";
 import { SpritePool } from "./spritePool";
+import { BODY_ALPHA } from "./stageStyle";
 import { createNoteTexture, TAIL_HEIGHT, type EffectTextures } from "./textures";
 
 const BAR_LINE_ALPHA = 0.16;
 /** 놓친 롱노트. 레인 색 대신 채도를 뺀 색을 쓴다. */
 const LOST_COLOR = 0x9aa6c4;
 const LOST_ALPHA = 0.25;
-const BODY_ALPHA = 0.8;
 const HOLD_FLICKER_HZ = 9;
 /** 빔과 롱노트 몸통 위에 더해져 쉽게 하얗게 포화하므로 흰 코어를 더 낮춘다. */
 const HOLD_HALO_ALPHA = 0.75;

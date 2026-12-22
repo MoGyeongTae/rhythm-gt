@@ -15,9 +15,8 @@ import {
   judgeLineY,
   scrollSpeed,
 } from "./playfield";
+import { SEPARATOR_ALPHA } from "./stageStyle";
 import { createEffectTextures } from "./textures";
-
-const SEPARATOR_ALPHA = 0.18;
 
 /** 4레인 스테이지. 매 프레임 컨트롤러와 세션의 값을 읽어 그리기만 하고 게임 상태는 바꾸지 않는다. */
 export class StageView {
