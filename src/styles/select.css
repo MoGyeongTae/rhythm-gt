@@ -151,8 +151,7 @@
 .track {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) 88px 40px;
-  align-content: center;
-  align-items: baseline;
+  align-items: center;
   width: 100%;
   height: 100%;
   border-bottom: 1px solid var(--hairline);
@@ -166,14 +165,13 @@
 
 /* 곡이 적으면 남는 자리를 나눠 가지되 늘어져 보이지 않을 만큼만 높아진다. */
 .track-row {
-  position: relative;
   flex: 1 0 var(--row-height);
   max-height: 112px;
 }
 
 .track-name {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   min-width: 0;
 }
 
@@ -187,28 +185,6 @@
   font-size: 11px;
   font-weight: 700;
   line-height: 1.4;
-}
-
-/* 길이 아래의 빈칸에 띄워 열이 밀리지 않는다. 고른 곡이거나 가리킬 때만 보인다. */
-.track-delete {
-  position: absolute;
-  right: 0;
-  top: calc(50% + 10px);
-  padding: 0 0 0 12px;
-  color: var(--muted);
-  font-size: 13px;
-  opacity: 0;
-  transition: color 120ms, opacity 120ms;
-}
-
-.track[aria-current="true"] + .track-delete,
-.track-row:hover .track-delete,
-.track-delete:focus-visible {
-  opacity: 1;
-}
-
-.track-delete:hover:enabled {
-  color: var(--text);
 }
 
 .tracks:has(> :nth-child(6)) .track-title {
@@ -228,7 +204,6 @@
 
 /* 스크롤 상자에 바깥쪽 외곽선이 잘리지 않게 안쪽에 그린다. */
 .track:focus-visible,
-.track-delete:focus-visible,
 .tabs button:focus-visible {
   outline-offset: -2px;
 }
@@ -589,11 +564,11 @@
   pointer-events: none;
 }
 
-/* 탭 한 줄과 같은 높이로 두어 아래의 정보와 시작 버튼이 크게 움직이지 않는다. */
+/* 탭 한 줄(글 한 줄, 위아래 여백 20px, 밑줄 2px)과 같은 높이로 두어 아래의 정보와 시작 버튼이 움직이지 않는다. */
 .picker-bar {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
-  height: 44px;
+  height: calc(1.5em + 22px);
   border: 1px solid var(--hairline);
   border-radius: 2px;
 }
@@ -731,11 +706,44 @@
   font-size: 13px;
 }
 
-.select-error {
+.detail-foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
   min-height: 24px;
   margin-top: 12px;
-  color: var(--accent);
+  color: var(--muted);
   font-size: 13px;
+}
+
+.select-error {
+  flex: 1;
+  min-width: 0;
+  color: var(--accent);
+}
+
+/* 줄 높이는 그대로 두고 누를 수 있는 자리만 넓힌다. */
+.detail-delete {
+  flex: none;
+  margin: -8px;
+  padding: 8px;
+  text-decoration: underline var(--hairline);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  transition: color 120ms, text-decoration-color 120ms;
+}
+
+.detail-delete:hover:enabled {
+  color: var(--text);
+  text-decoration-color: currentColor;
+}
+
+.detail-delete:disabled {
+  opacity: 0.5;
+}
+
+.detail-delete:focus-visible {
+  outline-offset: -2px;
 }
 
 /* 낮은 화면에서 오른쪽 패널까지 스크롤 없이 들어가게 한다. */
