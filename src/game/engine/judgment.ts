@@ -1,9 +1,9 @@
 export type JudgmentKind = "perfect" | "good" | "bad" | "miss";
 
-/** 판정 범위(ms). PERFECT와 GOOD은 경계를 포함하고, BAD는 300ms 미만이다. */
-export const PERFECT_WINDOW_MS = 50;
-export const GOOD_WINDOW_MS = 150;
-export const MISS_WINDOW_MS = 300;
+/** 판정 범위(ms). PERFECT와 GOOD은 경계를 포함하고, BAD는 160ms 미만이다. 160ms 이상 늦으면 MISS다. */
+export const PERFECT_WINDOW_MS = 45;
+export const GOOD_WINDOW_MS = 100;
+export const MISS_WINDOW_MS = 160;
 
 export type TimingKind = "fast" | "just" | "slow";
 

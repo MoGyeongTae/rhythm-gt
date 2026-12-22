@@ -2,7 +2,6 @@ import type { ChartNote, Lane, TimingPoint } from "../../charts/types";
 import {
   classifyTiming,
   diffMs,
-  GOOD_WINDOW_MS,
   judgeTiming,
   MISS_WINDOW_MS,
   type JudgmentKind,
@@ -21,8 +20,10 @@ import {
 } from "./scoring";
 import { holdTickTimes } from "./timing";
 
-/** 끝까지 이 시간(ms) 이하로 남았을 때 떼면 끝까지 누른 것으로 본다. */
-export const RELEASE_WINDOW_MS = GOOD_WINDOW_MS;
+/** 끝까지 이 시간(ms) 이하로 남았을 때 떼면 끝까지 누른 것으로 본다. 머리의 판정 범위와는 따로 정한다. */
+export const RELEASE_WINDOW_MS = 150;
+/** 끝난 노트를 이만큼(ms) 지난 뒤에 탐색과 화면에서 뺀다. 느린 배속에서도 놓친 롱노트의 꼬리가 데크 뒤로 들어갈 시간을 둔다. */
+const PASSED_AFTER_MS = 300;
 
 /**
  * pending: 아직 치지 않음. holding: 롱노트를 누르는 중.
@@ -162,7 +163,10 @@ export class GameSession {
     return events;
   }
 
-  /** 레인 입력을 가장 가까운 노트에 적용한다. 유예 중인 롱노트가 있으면 이어서 누른 것으로 본다. */
+  /**
+   * 레인 입력을 판정 범위 안에 있는 가장 이른 노트에 적용한다. 연타에서 뒤 노트가 먼저 맞지 않게 시간순으로 짝짓는다.
+   * 범위 안에 노트가 없으면 무시한다. 유예 중인 롱노트가 있으면 이어서 누른 것으로 본다.
+   */
   press(lane: Lane, time: number): GameEvent[] {
     const events = this.advance(time);
     const hold = this.holds[lane];
@@ -172,37 +176,17 @@ export class GameSession {
       if (this.holds[lane]) return events;
     }
 
-    let nearest: SessionNote | null = null;
-    let nearestError = Infinity;
+    // 이미 늦은 노트는 위의 advance가 MISS로 처리했고, 노트는 시간순이므로 처음 만난 노트가 가장 이르다.
     for (let i = this.head; i < this.notes.length; i += 1) {
       const note = this.notes[i];
       const errorMs = diffMs(time, note.time);
       if (errorMs <= -MISS_WINDOW_MS) break;
       if (note.lane !== lane || note.state !== "pending") continue;
-      if (Math.abs(errorMs) < Math.abs(nearestError)) {
-        nearest = note;
-        nearestError = errorMs;
-      }
+      const kind = judgeTiming(errorMs);
+      if (!kind) continue;
+      events.push(this.hit(note, kind, time, errorMs));
+      break;
     }
-
-    const kind = nearest && judgeTiming(nearestError);
-    if (!nearest || !kind) return events;
-
-    nearest.judgment = kind;
-    this.counts[kind] += 1;
-    nearest.timing = classifyTiming(nearestError);
-    this.timings[nearest.timing] += 1;
-    if (isLong(nearest)) {
-      nearest.state = "holding";
-      this.holds[lane] = nearest;
-    } else {
-      nearest.state = "completed";
-      this.finished += 1;
-    }
-    // BAD와 MISS는 콤보를 끊는다.
-    if (kind === "bad") this.combo = 0;
-    else this.addCombo();
-    events.push({ kind, lane, at: time, errorMs: nearestError });
     return events;
   }
 
@@ -256,6 +240,24 @@ export class GameSession {
       events.push(this.drop(hold, time));
     }
     return events;
+  }
+
+  private hit(note: SessionNote, kind: Exclude<JudgmentKind, "miss">, at: number, errorMs: number): GameEvent {
+    note.judgment = kind;
+    this.counts[kind] += 1;
+    note.timing = classifyTiming(errorMs);
+    this.timings[note.timing] += 1;
+    if (isLong(note)) {
+      note.state = "holding";
+      this.holds[note.lane] = note;
+    } else {
+      note.state = "completed";
+      this.finished += 1;
+    }
+    // BAD와 MISS는 콤보를 끊는다.
+    if (kind === "bad") this.combo = 0;
+    else this.addCombo();
+    return { kind, lane: note.lane, at, errorMs };
   }
 
   private nextHoldTime(hold: SessionNote) {
@@ -316,7 +318,7 @@ export class GameSession {
     while (this.head < this.notes.length) {
       const note = this.notes[this.head];
       if (note.state === "pending" || note.state === "holding") break;
-      if (diffMs(time, note.endTime) < MISS_WINDOW_MS) break;
+      if (diffMs(time, note.endTime) < PASSED_AFTER_MS) break;
       this.head += 1;
     }
   }

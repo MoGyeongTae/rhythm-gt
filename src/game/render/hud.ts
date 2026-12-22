@@ -18,6 +18,13 @@ const COMBO_BOUNCE_SEC = 0.15;
 const COMBO_BOUNCE_SCALE = 0.15;
 /** 콤보 숫자 중심에서 COMBO 글자 중심까지 */
 const COMBO_LABEL_Y = 72;
+/** 카운트다운은 콤보 자리에 띄우고 그동안 콤보는 감춘다. 숫자마다 커졌다가 줄고, 다음 숫자 전에 흐려진다. */
+const COUNTDOWN_ALPHA = 0.9;
+const COUNTDOWN_POP_SEC = 0.18;
+const COUNTDOWN_POP_SCALE = 0.25;
+const COUNTDOWN_HOLD_SEC = 0.5;
+const READY_ALPHA = 0.55;
+const READY_FADE_SEC = 0.3;
 /** 판정선 중앙에서 글자 중심까지. 가장 큰 히트 링(반지름 70px)보다 위에 두고, PERFECT가 커지는 순간에도 FAST / SLOW와 겹치지 않게 띄운다. */
 const JUDGMENT_Y = -128;
 const FAST_SLOW_Y = -92;
@@ -34,10 +41,12 @@ function isJudgment(event: GameEvent): event is GameEvent & { kind: JudgmentKind
   return event.kind !== "tick" && event.kind !== "complete";
 }
 
-/** 콤보, 판정, FAST / SLOW 글자 */
+/** 콤보, 카운트다운, 판정, FAST / SLOW 글자 */
 export class Hud {
   private readonly combo = createText("", 112, COLOR.text);
   private readonly comboLabel = createText("COMBO", 13, COLOR.text, "400");
+  private readonly countdown = createText("", 112, COLOR.text);
+  private readonly ready = createText("READY", 13, COLOR.text, "400");
   /** 타격 순간에 글자를 새로 래스터하지 않도록 종류마다 미리 만든다. */
   private readonly judgments: Record<JudgmentKind, Text> = {
     perfect: createLabel("PERFECT", 30, JUDGMENT_COLOR.perfect),
@@ -53,23 +62,36 @@ export class Hud {
       text.x = STAGE_WIDTH / 2;
       text.alpha = COMBO_ALPHA;
     }
+    for (const text of [this.countdown, this.ready]) text.x = STAGE_WIDTH / 2;
   }
 
   /** 아래에 그리는 것부터 순서대로 */
   get labels() {
-    return [this.combo, this.comboLabel, ...Object.values(this.judgments), this.fast, this.slow];
+    return [
+      this.combo,
+      this.comboLabel,
+      this.countdown,
+      this.ready,
+      ...Object.values(this.judgments),
+      this.fast,
+      this.slow,
+    ];
   }
 
   layout(lineY: number) {
     this.combo.y = lineY * 0.38;
     this.comboLabel.y = this.combo.y + COMBO_LABEL_Y;
+    this.countdown.y = this.combo.y;
+    this.ready.y = this.comboLabel.y;
     for (const label of Object.values(this.judgments)) label.y = lineY + JUDGMENT_Y;
     for (const label of [this.fast, this.slow]) label.y = lineY + FAST_SLOW_Y;
   }
 
   update(time: number) {
     this.updateJudgment(time, controller.events.findLast(isJudgment));
-    this.updateCombo(time);
+    const { countdownSec } = controller;
+    this.updateCountdown(countdownSec);
+    this.updateCombo(time, countdownSec === null);
   }
 
   private updateJudgment(time: number, latest: (GameEvent & { kind: JudgmentKind }) | undefined) {
@@ -93,9 +115,22 @@ export class Hud {
     timing.alpha = alpha;
   }
 
-  private updateCombo(time: number) {
+  private updateCountdown(leftSec: number | null) {
+    this.countdown.visible = leftSec !== null;
+    this.ready.visible = leftSec !== null;
+    if (leftSec === null) return;
+
+    const count = Math.ceil(leftSec);
+    const age = count - leftSec;
+    this.countdown.text = String(count);
+    this.countdown.scale.set(1 + COUNTDOWN_POP_SCALE * Math.max(0, 1 - age / COUNTDOWN_POP_SEC) ** 2);
+    this.countdown.alpha = COUNTDOWN_ALPHA * fadeOut((age - COUNTDOWN_HOLD_SEC) / (1 - COUNTDOWN_HOLD_SEC));
+    this.ready.alpha = READY_ALPHA * Math.min(1, leftSec / READY_FADE_SEC);
+  }
+
+  private updateCombo(time: number, isShown: boolean) {
     const { combo } = useGameStore.getState().stats;
-    const visible = combo > 1;
+    const visible = isShown && combo > 1;
     this.combo.visible = visible;
     this.comboLabel.visible = visible;
     if (!visible) return;

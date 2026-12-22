@@ -20,7 +20,8 @@ const ignore = () => {};
 const keepFocus = (event: React.MouseEvent) => event.preventDefault();
 
 export function PlayScreen({ round: { song, chart } }: { round: Round }) {
-  const isPaused = useGameStore((state) => state.isPaused);
+  /** 재개 카운트다운 동안에는 메뉴를 걷고 멈춘 스테이지를 보여 준다. */
+  const isMenuOpen = useGameStore((state) => state.isPaused && !state.isResuming);
   const stats = useGameStore((state) => state.stats);
   const durationSec = getDurationSec(song, chart);
   const progressRef = useRef<HTMLDivElement>(null);
@@ -37,9 +38,10 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
       ...laneActions,
       // 누르고 있어도 useKeyDown이 반복 입력을 버리므로 한 번만 바뀐다.
       Escape: togglePause,
-      // R이 레인 키면 치다가 재시작되지 않도록 일시정지 중에만 재시작으로 쓴다.
+      // R이 레인 키면 치다가 재시작되지 않도록 일시정지 메뉴에서만 재시작으로 쓴다. 재개 카운트다운 중에는 미리 누르는 레인 입력이다.
       KeyR: () => {
-        if (isLaneR && !useGameStore.getState().isPaused) laneActions.KeyR();
+        const { isPaused, isResuming } = useGameStore.getState();
+        if (isLaneR && (!isPaused || isResuming)) laneActions.KeyR();
         else restart();
       },
       // 예전 일시정지 키는 아무 일도 하지 않는다. 일시정지 메뉴 버튼도 Space가 아니라 Enter로 누른다.
@@ -97,7 +99,7 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
           </p>
         </div>
         {/* 일시정지 중에는 메뉴 버튼으로 조작하므로 자리만 남기고 숨긴다. */}
-        <div className="shortcuts" onMouseDown={keepFocus} data-paused={isPaused}>
+        <div className="shortcuts" onMouseDown={keepFocus} data-paused={isMenuOpen}>
           <button type="button" onClick={togglePause}>
             <kbd>ESC</kbd> 일시정지
           </button>
@@ -109,11 +111,11 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
 
       <div className="play-stage">
         <Stage />
-        {isPaused && (
+        {isMenuOpen && (
           <div className="pause">
             <div className="pause-message" role="status">
               <strong>일시정지</strong>
-              <span>Esc를 누르면 이어서 재생합니다</span>
+              <span>Esc를 누르면 3초 뒤 이어집니다</span>
             </div>
             {/* 재개하면 사라지므로 포커스가 남아 레인 입력을 가로채지 않는다. */}
             <VolumeSetting className="setting pause-volume" />
