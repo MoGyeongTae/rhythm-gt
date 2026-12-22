@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { getDurationSec } from "../../charts/types";
 import { JudgmentList } from "../../components/ui/JudgmentList";
+import { VolumeSetting } from "../../components/ui/VolumeSetting";
 import { controller } from "../../game/controller";
 import { formatAccuracy } from "../../game/engine/scoring";
 import { LANES } from "../../game/render/playfield";
@@ -13,6 +14,7 @@ import { formatScore, formatTime } from "../../utils/format";
 const exit = () => controller.exit();
 const restart = () => controller.restart();
 const togglePause = () => controller.togglePause();
+const ignore = () => {};
 
 /** 버튼이 포커스를 가져가면 이후 키 입력이 버튼으로 새므로 막는다. */
 const keepFocus = (event: React.MouseEvent) => event.preventDefault();
@@ -33,13 +35,15 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
     );
     return {
       ...laneActions,
-      Escape: exit,
+      // 누르고 있어도 useKeyDown이 반복 입력을 버리므로 한 번만 바뀐다.
+      Escape: togglePause,
       // R이 레인 키면 치다가 재시작되지 않도록 일시정지 중에만 재시작으로 쓴다.
       KeyR: () => {
         if (isLaneR && !useGameStore.getState().isPaused) laneActions.KeyR();
         else restart();
       },
-      Space: togglePause,
+      // 예전 일시정지 키는 아무 일도 하지 않는다. 일시정지 메뉴 버튼도 Space가 아니라 Enter로 누른다.
+      Space: ignore,
     };
   }, [laneKeys, isLaneR]);
 
@@ -92,15 +96,13 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
             <span ref={timeRef}>0:00</span> / {formatTime(durationSec)}
           </p>
         </div>
-        <div className="shortcuts" onMouseDown={keepFocus}>
-          <button type="button" onClick={exit}>
-            <kbd>ESC</kbd> 곡 선택
+        {/* 일시정지 중에는 메뉴 버튼으로 조작하므로 자리만 남기고 숨긴다. */}
+        <div className="shortcuts" onMouseDown={keepFocus} data-paused={isPaused}>
+          <button type="button" onClick={togglePause}>
+            <kbd>ESC</kbd> 일시정지
           </button>
           <button type="button" onClick={restart}>
-            <kbd>{isLaneR && !isPaused ? "일시정지 후 R" : "R"}</kbd> 재시작
-          </button>
-          <button type="button" onClick={togglePause}>
-            <kbd>Space</kbd> {isPaused ? "계속하기" : "일시정지"}
+            <kbd>{isLaneR ? "일시정지 후 R" : "R"}</kbd> 재시작
           </button>
         </div>
       </section>
@@ -108,9 +110,25 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
       <div className="play-stage">
         <Stage />
         {isPaused && (
-          <div className="pause" role="status">
-            <strong>일시정지</strong>
-            <span>Space를 누르면 이어서 재생합니다</span>
+          <div className="pause">
+            <div className="pause-message" role="status">
+              <strong>일시정지</strong>
+              <span>Esc를 누르면 이어서 재생합니다</span>
+            </div>
+            {/* 재개하면 사라지므로 포커스가 남아 레인 입력을 가로채지 않는다. */}
+            <VolumeSetting className="setting pause-volume" />
+            {/* 마우스로 눌러도 포커스를 가져가지 않는다. Tab으로 옮긴 뒤 Enter로도 누를 수 있다. */}
+            <div className="pause-menu" onMouseDown={keepFocus}>
+              <button type="button" className="button button-primary" onClick={togglePause}>
+                계속하기 <kbd>Esc</kbd>
+              </button>
+              <button type="button" className="button" onClick={restart}>
+                다시 시작 <kbd>R</kbd>
+              </button>
+              <button type="button" className="button" onClick={exit}>
+                곡 선택으로
+              </button>
+            </div>
           </div>
         )}
       </div>

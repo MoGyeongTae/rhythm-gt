@@ -1,4 +1,5 @@
 import type { AudioSource, Chart, Song } from "../charts/types";
+import { masterGain, useSettingsStore } from "../store/settingsStore";
 import { createTick, renderSynth } from "./synth";
 
 /** currentTime과 추정 시각의 차이가 이보다 크면 보간을 버리고 바로 맞춘다. */
@@ -7,6 +8,10 @@ const RESYNC_SEC = 0.03;
 const MAX_CACHED_BUFFERS = 2;
 const FADE_IN_SEC = 0.4;
 const FADE_OUT_SEC = 0.8;
+/** 음량을 바꿀 때 딸깍 소리가 나지 않도록 이 시상수로 옮겨 간다. */
+const VOLUME_SMOOTHING_SEC = 0.02;
+/** 이만큼 지나면 목표값에 거의 닿으므로 정확히 맞춘다. 0이 정확히 0이 되도록. */
+const VOLUME_SETTLE_SEC = VOLUME_SMOOTHING_SEC * 6;
 
 /** 음원을 구분하는 값. 같은 음원을 쓰는 채보끼리 같다. */
 export function audioKey(song: Song, { id, audio }: Chart) {
@@ -17,9 +22,12 @@ export function audioKey(song: Song, { id, audio }: Chart) {
 /**
  * AudioContext 하나를 만들어 재사용하는 플레이어.
  * 컨텍스트는 사용자가 처음 재생할 때 만들고, 쉬는 동안 suspend하며, dispose에서 close한다.
+ * 모든 소리는 컨텍스트마다 하나인 마스터 GainNode를 거쳐 나가며, 설정의 음량을 바로 따른다.
  */
 export class AudioPlayer {
   private context: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private unsubscribeVolume: (() => void) | null = null;
   private source: AudioBufferSourceNode | null = null;
   private tick: AudioBuffer | null = null;
   /** 아직 울리고 있는 타격음 */
@@ -60,7 +68,7 @@ export class AudioPlayer {
     this.stopSource();
     this.source = context.createBufferSource();
     this.source.buffer = buffer;
-    this.source.connect(context.destination);
+    this.source.connect(this.getOutput());
     this.startAt = context.currentTime + leadInSec;
     this.source.start(this.startAt);
     this.resume();
@@ -84,7 +92,7 @@ export class AudioPlayer {
       gain.gain.linearRampToValueAtTime(1, startAt + fadeInSec);
       gain.gain.setValueAtTime(1, endAt - fadeOutSec);
       gain.gain.linearRampToValueAtTime(0, endAt);
-      gain.connect(context.destination);
+      gain.connect(this.getOutput());
 
       const source = context.createBufferSource();
       source.buffer = buffer;
@@ -112,7 +120,7 @@ export class AudioPlayer {
     if (!this.tick || this.context?.state !== "running") return;
     const source = this.context.createBufferSource();
     source.buffer = this.tick;
-    source.connect(this.context.destination);
+    source.connect(this.getOutput());
     source.onended = () => {
       source.disconnect();
       this.ticks.delete(source);
@@ -140,8 +148,11 @@ export class AudioPlayer {
   dispose() {
     this.stopSource();
     this.stopTicks();
+    this.unsubscribeVolume?.();
+    this.unsubscribeVolume = null;
     void this.context?.close();
     this.context = null;
+    this.master = null;
   }
 
   /**
@@ -171,10 +182,50 @@ export class AudioPlayer {
 
   private getContext() {
     if (!this.context) {
-      this.context = new AudioContext();
-      this.tick = createTick(this.context.sampleRate);
+      const context = new AudioContext();
+      this.context = context;
+      this.tick = createTick(context.sampleRate);
+      this.master = context.createGain();
+      this.master.gain.value = masterGain(useSettingsStore.getState());
+      this.master.connect(context.destination);
+      this.unsubscribeVolume = useSettingsStore.subscribe((state, prev) => {
+        const gain = masterGain(state);
+        if (gain !== masterGain(prev)) this.setMasterGain(gain);
+      });
     }
     return this.context;
+  }
+
+  /** 소리를 내는 노드는 destination 대신 여기에 잇는다. */
+  private getOutput() {
+    this.getContext();
+    return this.master!;
+  }
+
+  /**
+   * 지연 없이 짧게 옮겨 가므로 출력 지연이나 곡 시각에는 영향이 없다.
+   * 멈춘 컨텍스트는 시간이 흐르지 않으므로 바로 바꿔 두고, 재개하면 그 값으로 나온다.
+   */
+  private setMasterGain(gain: number) {
+    const { context, master } = this;
+    if (!context || !master) return;
+    const param = master.gain;
+    if (context.state !== "running") {
+      param.cancelScheduledValues(0);
+      param.value = gain;
+      return;
+    }
+    const now = context.currentTime;
+    // 램프 중간에 바뀌어도 지금 값에서 이어 가도록 붙잡는다. 지원하지 않는 브라우저는 지금 값으로 다시 시작한다.
+    if (param.cancelAndHoldAtTime) {
+      param.cancelAndHoldAtTime(now);
+    } else {
+      const current = param.value;
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(current, now);
+    }
+    param.setTargetAtTime(gain, now, VOLUME_SMOOTHING_SEC);
+    param.setValueAtTime(gain, now + VOLUME_SETTLE_SEC);
   }
 
   /** 가장 최근에 쓴 것으로 올리고, 넘친 만큼 오래된 것부터 버린다. */

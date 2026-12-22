@@ -83,6 +83,10 @@
   color: var(--text);
 }
 
+.shortcuts[data-paused="true"] {
+  visibility: hidden;
+}
+
 .shortcuts kbd {
   margin-right: 8px;
   color: var(--text);
@@ -106,17 +110,58 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 32px;
   background: rgba(8, 9, 20, 0.86);
 }
 
-.pause strong {
+.pause-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.pause-message strong {
   font-size: 34px;
   letter-spacing: -0.03em;
 }
 
-.pause span {
+.pause-message span {
   color: var(--muted);
+}
+
+.pause-volume {
+  width: min(240px, calc(100% - 48px));
+}
+
+.pause-menu {
+  display: grid;
+  gap: 8px;
+  width: min(240px, calc(100% - 48px));
+}
+
+.pause-menu .button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 16px;
+}
+
+.pause-menu .button:not(.button-primary) {
+  color: var(--muted);
+}
+
+.pause-menu .button:not(.button-primary):hover,
+.pause-menu .button:not(.button-primary):focus-visible {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.pause-menu kbd {
+  font: inherit;
+  font-weight: 400;
+  opacity: 0.7;
 }
 
 @media (max-width: 1080px) {
