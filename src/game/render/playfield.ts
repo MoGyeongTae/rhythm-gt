@@ -40,22 +40,26 @@ export const LANES: ReadonlyArray<{ lane: Lane; color: number }> = [
   { lane: 3, color: COLOR.cyan },
 ];
 
-export const STAGE_WIDTH = 400;
+/** 스테이지 폭은 여기서만 정한다. 바꾸면 play.css의 화면 폭 분기점도 같은 만큼 옮긴다. */
+export const STAGE_WIDTH = 448;
 /** 바깥 레인의 이펙트가 잘리지 않도록 캔버스를 좌우로 더 넓힌 폭. 옆 패널의 최소 여백(24px)을 넘지 않는다. */
 export const STAGE_BLEED = 24;
 export const LANE_WIDTH = STAGE_WIDTH / LANES.length;
-export const NOTE_WIDTH = LANE_WIDTH * 0.84;
+/** 텍스처와 가장자리가 픽셀에 맞도록 정수로 맞춘다. */
+export const NOTE_WIDTH = Math.round(LANE_WIDTH * 0.84);
 export const NOTE_HEIGHT = 18;
 /** 롱노트 몸통의 폭 */
-export const BODY_WIDTH = LANE_WIDTH * 0.66;
+export const BODY_WIDTH = Math.round(LANE_WIDTH * 0.66);
+/** 판정선 위에 번지는 빛의 폭. 바깥 레인에서도 캔버스 끝에서 잘리지 않는다. */
+export const GLOW_WIDTH = LANE_WIDTH + STAGE_BLEED * 2;
 export const JUDGE_LINE_HEIGHT = 2;
-export const KEYCAP_SIZE = 64;
+export const KEYCAP_SIZE = 70;
 /** 판정선 중앙에서 기어 데크 상단까지. 노트는 이 아래로 보이지 않는다. */
 export const DECK_TOP = 30;
 /** 판정선 중앙에서 키캡 중심까지 */
-export const KEYCAP_Y = 72;
+export const KEYCAP_Y = DECK_TOP + 10 + KEYCAP_SIZE / 2;
 /** 판정선 중앙에서 기어 데크 하단까지. 키캡 아래로 기어 이름과 배속을 적는 띠가 있다. */
-export const DECK_BOTTOM = 128;
+export const DECK_BOTTOM = KEYCAP_Y + KEYCAP_SIZE / 2 + 24;
 /** 판정선을 지난 노트가 흐려지는 거리 */
 export const PAST_FADE_DISTANCE = 132;
 

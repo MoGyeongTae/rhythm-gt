@@ -1,5 +1,5 @@
 import type { GameEvent } from "../engine/engine";
-import { JUDGMENT_COLOR, LANES, laneCenterX } from "./playfield";
+import { GLOW_WIDTH, JUDGMENT_COLOR, LANES, laneCenterX } from "./playfield";
 import { SpritePool } from "./spritePool";
 import type { EffectTextures } from "./textures";
 
@@ -114,7 +114,7 @@ export class HitEffects {
     if (age < style.flashSec) {
       const flash = this.pool.take(this.textures.glow, 0xffffff, 1 - age / style.flashSec);
       flash.position.set(x, lineY);
-      flash.setSize(150, 70);
+      flash.setSize(GLOW_WIDTH, 70);
     }
 
     if (style.ring && age < style.ring.durationSec) {
