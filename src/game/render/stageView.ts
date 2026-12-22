@@ -29,7 +29,7 @@ export class StageView {
 
   private readonly textures = createEffectTextures();
   private readonly frame = new Graphics();
-  private readonly gear = new Gear(this.textures, this.noteShape);
+  private readonly gear = new Gear(this.textures);
   private readonly notes = new NoteLayers(this.textures, this.noteShape);
   private readonly hud = new Hud();
   private readonly hitEffects = new HitEffects(this.textures);

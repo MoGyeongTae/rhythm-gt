@@ -42,8 +42,7 @@ class GameController {
   /** 렌더러가 읽는 최근 판정과 레인별 누름 상태. 누름 상태는 일시정지와 재개 카운트다운 중에도 실제 키를 따라간다. */
   readonly events: GameEvent[] = [];
   readonly held: boolean[] = [false, false, false, false];
-  /** 레인별로 마지막에 누르고 뗀 시각(performance.now) */
-  readonly pressedAt: number[] = [-Infinity, -Infinity, -Infinity, -Infinity];
+  /** 레인별로 마지막에 뗀 시각(performance.now) */
   readonly releasedAt: number[] = [-Infinity, -Infinity, -Infinity, -Infinity];
 
   /** 이번 판의 마디선 시각. 시간순이고 판마다 한 번만 구한다. */
@@ -165,7 +164,6 @@ class GameController {
     const { screen, isPaused } = useGameStore.getState();
     if (screen !== "play" || !this.round) return;
     this.held[lane] = true;
-    this.pressedAt[lane] = performance.now();
     if (isPaused) return;
 
     const { session } = this.round;
@@ -206,7 +204,6 @@ class GameController {
     };
     this.events.length = 0;
     this.releaseAll();
-    this.pressedAt.fill(-Infinity);
     this.releasedAt.fill(-Infinity);
     this.player.play(buffer, LEAD_IN_SEC);
     useGameStore.setState({

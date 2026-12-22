@@ -19,7 +19,7 @@ type Settings = {
   offsetMs: number;
   /** 판정선 위치(%). 낮을수록 판정선이 올라가고 레인이 짧아진다. */
   judgeLinePercent: number;
-  /** 노트와 리셉터의 세로 두께. 판정과 낙하 속도에는 영향이 없다. */
+  /** 노트의 세로 두께. 판정과 낙하 속도에는 영향이 없다. */
   noteThickness: NoteThickness;
   /** 키를 누를 때 타격음을 낸다. */
   hitSound: boolean;
