@@ -9,7 +9,10 @@ import { barLineTimes, resolveTimingPoints } from "./engine/timing";
 import { Previewer } from "./previewer";
 import { LANES } from "./render/playfield";
 
-const LEAD_IN_SEC = 1.5;
+/** 곡이 시작하기 전에 3, 2, 1을 세는 시간 */
+const LEAD_IN_SEC = 3;
+/** 일시정지를 풀고 실제로 재개하기까지 3, 2, 1을 세는 시간 */
+const RESUME_COUNTDOWN_SEC = 3;
 /** 마지막 판정 이펙트가 보이도록 결과 화면으로 넘어가기 전에 두는 시간 */
 const OUTRO_SEC = 0.6;
 const MAX_EVENTS = 24;
@@ -33,8 +36,10 @@ class GameController {
   private frameId = 0;
   /** 로딩 중에 취소하면 이전 요청의 결과를 버린다. */
   private loadToken = 0;
+  /** 재개 카운트다운을 시작한 시각(performance.now). 오디오 시계가 멈춰 있으므로 벽시계로 센다. */
+  private resumeStartedAt = 0;
 
-  /** 렌더러가 읽는 최근 판정과 레인별 누름 상태. 누름 상태는 일시정지 중에도 실제 키를 따라간다. */
+  /** 렌더러가 읽는 최근 판정과 레인별 누름 상태. 누름 상태는 일시정지와 재개 카운트다운 중에도 실제 키를 따라간다. */
   readonly events: GameEvent[] = [];
   readonly held: boolean[] = [false, false, false, false];
   /** 레인별로 마지막에 누르고 뗀 시각(performance.now) */
@@ -58,6 +63,15 @@ class GameController {
   /** 오프셋을 적용한 시각. 노트 위치와 판정이 같은 값을 쓴다. */
   get chartTime() {
     return this.songTime - useSettingsStore.getState().offsetMs / 1000;
+  }
+
+  /** 시작이나 재개까지 남은 시간(초). 세고 있지 않으면 null. */
+  get countdownSec() {
+    if (!this.round) return null;
+    const { isPaused, isResuming } = useGameStore.getState();
+    if (isPaused && !isResuming) return null;
+    const left = isResuming ? this.resumeLeftSec : Math.min(LEAD_IN_SEC, -this.songTime);
+    return left > 0 ? left : null;
   }
 
   /** 음원과 노트, 플레이 화면이 모두 준비된 뒤에 시작하므로 소리가 화면보다 먼저 나지 않는다. */
@@ -106,21 +120,22 @@ class GameController {
     this.begin({ song, chart }, buffer, body);
   }
 
+  /** 일시정지를 풀 때는 바로 재생하지 않고 카운트다운부터 센다. 세는 도중에 부르면 일시정지로 돌아간다. */
   togglePause() {
-    if (!useGameStore.getState().isPaused) {
+    const { isPaused, isResuming } = useGameStore.getState();
+    if (!isPaused || isResuming) {
       this.pause();
       return;
     }
-    this.resumeHolds();
-    useGameStore.setState({ isPaused: false });
-    this.player.resume();
+    this.resumeStartedAt = performance.now();
+    useGameStore.setState({ isResuming: true });
   }
 
   pause() {
-    const { screen, isPaused } = useGameStore.getState();
-    if (screen !== "play" || isPaused) return;
+    const { screen, isPaused, isResuming } = useGameStore.getState();
+    if (screen !== "play" || (isPaused && !isResuming)) return;
     this.player.pause();
-    useGameStore.setState({ isPaused: true });
+    useGameStore.setState({ isPaused: true, isResuming: false });
   }
 
   /** 포커스를 잃으면 keyup을 받지 못하므로 멈추고, 누르던 키는 모두 뗀 것으로 본다. */
@@ -140,6 +155,7 @@ class GameController {
       screen: "select",
       round: null,
       isPaused: false,
+      isResuming: false,
       isLoading: false,
       result: null,
     });
@@ -161,7 +177,7 @@ class GameController {
   release(lane: Lane) {
     if (!this.held[lane]) return;
     this.clearKey(lane);
-    // 일시정지 중에 뗀 키는 재개할 때 확인한다.
+    // 일시정지와 재개 카운트다운 중에 뗀 키는 재개할 때 확인한다.
     if (!this.round || useGameStore.getState().isPaused) return;
     this.publish(this.round.session.release(lane, this.chartTime));
   }
@@ -198,6 +214,7 @@ class GameController {
       round,
       isLoading: false,
       isPaused: false,
+      isResuming: false,
       stats: EMPTY_STATS,
       result: null,
     });
@@ -206,11 +223,24 @@ class GameController {
     if (document.hidden) this.pause();
   }
 
+  private get resumeLeftSec() {
+    return RESUME_COUNTDOWN_SEC - (performance.now() - this.resumeStartedAt) / 1000;
+  }
+
+  /** 카운트다운이 끝났다. 곡 시각은 아직 멈춘 자리이므로 롱노트 유예도 여기부터 센다. */
+  private resume() {
+    this.resumeHolds();
+    useGameStore.setState({ isPaused: false, isResuming: false });
+    this.player.resume();
+  }
+
   /** 누르던 롱노트마다 지금 키 상태를 확인한다. 누르고 있으면 그대로 잇고, 떨어져 있으면 유예를 준다. */
   private resumeHolds() {
     if (!this.round) return;
     const { session } = this.round;
     const time = this.chartTime;
+    // 멈추기 직전에 끝난 롱노트를 먼저 정리한다. 누르고 있던 키가 다음 노트를 치지 않게 한다.
+    this.publish(session.advance(time));
     for (const { lane } of LANES) {
       if (!session.holds[lane]) continue;
       this.publish(
@@ -234,7 +264,11 @@ class GameController {
   private readonly tick = () => {
     if (!this.round) return;
     this.frameId = requestAnimationFrame(this.tick);
-    if (useGameStore.getState().isPaused) return;
+    const { isPaused, isResuming } = useGameStore.getState();
+    if (isPaused) {
+      if (isResuming && this.resumeLeftSec <= 0) this.resume();
+      return;
+    }
 
     const { session, buffer } = this.round;
     this.publish(session.advance(this.chartTime));

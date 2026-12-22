@@ -13,7 +13,10 @@ type GameState = {
   chartId: string | null;
   round: Round | null;
   isLoading: boolean;
+  /** 곡 시각이 멈춰 있다. 재개 카운트다운 동안에도 true다. */
   isPaused: boolean;
+  /** 재개 카운트다운 중. isPaused일 때만 true가 된다. */
+  isResuming: boolean;
   error: string | null;
   /** 미리듣기 소리가 나고 있는 곡 */
   previewSongId: string | null;
@@ -56,6 +59,7 @@ export const useGameStore = create<GameState>((set, get) => {
     round: null,
     isLoading: false,
     isPaused: false,
+    isResuming: false,
     error: null,
     previewSongId: null,
     stats: EMPTY_STATS,
