@@ -157,7 +157,7 @@ src/
 │   └── render/
 │       ├── Stage.tsx        # Pixi Application
 │       ├── stageView.ts     # 층 순서와 레이아웃, 매 프레임 갱신
-│       ├── gear.ts          # 키캡, 리셉터, 키 빔, 판정선, 미스 플래시
+│       ├── gear.ts          # 기어 데크, 키캡, 리셉터, 키 빔, 판정선, 미스 플래시
 │       ├── noteLayers.ts    # 단타, 롱노트, 마디선, 홀드 글로우
 │       ├── hud.ts           # 콤보, 판정, FAST / SLOW
 │       ├── hitEffects.ts    # 판정과 틱의 충격파와 스파크

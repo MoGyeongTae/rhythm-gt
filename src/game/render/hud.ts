@@ -18,9 +18,9 @@ const COMBO_BOUNCE_SEC = 0.15;
 const COMBO_BOUNCE_SCALE = 0.15;
 /** 콤보 숫자 중심에서 COMBO 글자 중심까지 */
 const COMBO_LABEL_Y = 72;
-/** 판정선 중앙에서 글자 중심까지. 가장 큰 히트 링(반지름 70px)보다 위에 둔다. */
-const JUDGMENT_Y = -124;
-const FAST_SLOW_Y = -97;
+/** 판정선 중앙에서 글자 중심까지. 가장 큰 히트 링(반지름 70px)보다 위에 두고, PERFECT가 커지는 순간에도 FAST / SLOW와 겹치지 않게 띄운다. */
+const JUDGMENT_Y = -128;
+const FAST_SLOW_Y = -92;
 
 /** 키 빔 위에서도 읽히도록 얇고 어두운 테두리를 두른 글자 */
 function createLabel(text: string, fontSize: number, color: number) {

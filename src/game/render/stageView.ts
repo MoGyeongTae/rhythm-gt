@@ -1,10 +1,11 @@
 import { Container, Graphics } from "pixi.js";
+import { useSettingsStore } from "../../store/settingsStore";
 import { controller } from "../controller";
 import { Gear } from "./gear";
 import { HitEffects } from "./hitEffects";
 import { Hud } from "./hud";
 import { NoteLayers } from "./noteLayers";
-import { COLOR, LANES, LANE_WIDTH, STAGE_BLEED, STAGE_WIDTH, judgeLineY } from "./playfield";
+import { COLOR, LANES, LANE_WIDTH, STAGE_BLEED, STAGE_WIDTH, judgeLineY, scrollSpeed } from "./playfield";
 import { createEffectTextures } from "./textures";
 
 const SEPARATOR_ALPHA = 0.18;
@@ -42,7 +43,7 @@ export class StageView {
     if (height !== this.height) this.layout(height);
     const time = controller.chartTime;
     const lineY = judgeLineY(height);
-    this.notes.update(time, lineY);
+    this.notes.update(time, lineY, scrollSpeed(height, useSettingsStore.getState().speed));
     this.gear.update(time);
     this.hitEffects.update(controller.events, time, lineY);
     this.hud.update(time);
@@ -58,10 +59,11 @@ export class StageView {
     this.height = height;
     const lineY = judgeLineY(height);
 
-    this.frame.clear().rect(0, 0, STAGE_WIDTH, height).fill(COLOR.lane);
+    // 레인은 판정선까지만 그리고 그 아래는 기어가 덮는다. 데크 아래 여백은 캔버스 배경이다.
+    this.frame.clear().rect(0, 0, STAGE_WIDTH, lineY).fill(COLOR.lane);
     for (let i = 0; i <= LANES.length; i += 1) {
       const x = Math.min(i * LANE_WIDTH, STAGE_WIDTH - 1);
-      this.frame.rect(x, 0, 1, height).fill({ color: COLOR.line, alpha: SEPARATOR_ALPHA });
+      this.frame.rect(x, 0, 1, lineY).fill({ color: COLOR.line, alpha: SEPARATOR_ALPHA });
     }
 
     this.gear.layout(lineY);
