@@ -106,17 +106,28 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 32px;
   background: rgba(8, 9, 20, 0.86);
 }
 
-.pause strong {
+.pause-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.pause-message strong {
   font-size: 34px;
   letter-spacing: -0.03em;
 }
 
-.pause span {
+.pause-message span {
   color: var(--muted);
+}
+
+.pause-volume {
+  width: min(240px, calc(100% - 48px));
 }
 
 @media (max-width: 1080px) {

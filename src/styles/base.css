@@ -142,6 +142,26 @@ dt {
   background: linear-gradient(var(--accent), var(--accent)) calc(100% - 2px) 50% / 8px 8px no-repeat;
 }
 
+/* 볼륨 수치는 음소거 스위치를 겸한다. 수치처럼 보이되 누를 수 있음을 밑줄로만 알린다. */
+.mute-toggle {
+  font-weight: 700;
+  text-decoration: underline dotted var(--muted);
+  text-underline-offset: 4px;
+}
+
+.mute-toggle:hover,
+.mute-toggle:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+.mute-toggle[aria-checked="true"] {
+  color: var(--muted);
+}
+
+.volume-setting[data-muted="true"] input {
+  opacity: 0.4;
+}
+
 .setting input {
   grid-column: 1 / -1;
   width: 100%;

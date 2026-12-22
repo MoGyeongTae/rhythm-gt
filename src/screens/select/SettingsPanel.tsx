@@ -1,5 +1,6 @@
 import { RangeSetting } from "../../components/ui/RangeSetting";
 import { ToggleSetting } from "../../components/ui/ToggleSetting";
+import { VolumeSetting } from "../../components/ui/VolumeSetting";
 import { OFFSET, SPEED, useSettingsStore } from "../../store/settingsStore";
 import { formatOffset } from "../../utils/format";
 
@@ -38,6 +39,7 @@ export function SettingsPanel() {
         step={OFFSET.step}
         onChange={setOffset}
       />
+      <VolumeSetting hint="모든 소리의 크기" />
       <div className="settings-toggles">
         <ToggleSetting
           label="타격음"

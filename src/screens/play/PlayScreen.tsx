@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { getDurationSec } from "../../charts/types";
 import { JudgmentList } from "../../components/ui/JudgmentList";
+import { VolumeSetting } from "../../components/ui/VolumeSetting";
 import { controller } from "../../game/controller";
 import { formatAccuracy } from "../../game/engine/scoring";
 import { LANES } from "../../game/render/playfield";
@@ -108,9 +109,13 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
       <div className="play-stage">
         <Stage />
         {isPaused && (
-          <div className="pause" role="status">
-            <strong>일시정지</strong>
-            <span>Space를 누르면 이어서 재생합니다</span>
+          <div className="pause">
+            <div className="pause-message" role="status">
+              <strong>일시정지</strong>
+              <span>Space를 누르면 이어서 재생합니다</span>
+            </div>
+            {/* 재개하면 사라지므로 포커스가 남아 레인 입력을 가로채지 않는다. */}
+            <VolumeSetting className="setting pause-volume" />
           </div>
         )}
       </div>
