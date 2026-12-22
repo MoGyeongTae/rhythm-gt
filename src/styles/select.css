@@ -34,7 +34,7 @@
 }
 
 /* 위아래로 넘친 만큼 되돌려 제목 줄이 높아지지 않게 한다. */
-.import-button {
+.head-button {
   height: 32px;
   margin-block: -3px;
   padding: 0 12px;
@@ -45,12 +45,25 @@
   transition: border-color 120ms;
 }
 
-.import-button:hover:enabled {
+.head-button:hover:enabled {
   border-color: var(--text);
 }
 
-.import-button:disabled {
+.head-button:disabled {
   color: var(--muted);
+}
+
+/* 좁으면 용량을 다음 줄로 내려 버튼이 밀려나지 않게 한다. */
+@container (max-width: 470px) {
+  .select-head {
+    flex-wrap: wrap;
+    gap: 12px 8px;
+  }
+
+  .select-head p {
+    order: 1;
+    width: 100%;
+  }
 }
 
 /* 제목과 목록 사이의 빈칸에 보여 주므로 한두 줄은 목록을 밀지 않는다. */
@@ -113,9 +126,16 @@
   line-height: 1.2;
 }
 
-/* 세 곡 높이까지만 늘고 그 뒤로는 안에서 스크롤한다. 곡 수가 달라도 아래의 설정은 움직이지 않는다. */
+/*
+ * 오른쪽 패널 높이에서 남는 자리를 모두 쓰고, 넘치면 안에서 스크롤한다.
+ * 기준 크기가 0이라 곡이 많아도 화면이 길어지지 않는다. 0%는 내용 높이로 계산되므로 px로 적는다.
+ */
 .tracks {
-  max-height: 266px;
+  --row-height: 88px;
+  display: flex;
+  flex: 1 1 0px;
+  flex-direction: column;
+  min-height: 0;
   overflow: hidden auto;
   border-top: 1px solid var(--hairline);
   overscroll-behavior: contain;
@@ -123,12 +143,18 @@
   scrollbar-width: thin;
 }
 
+/* 여섯 곡부터는 줄을 낮춰 한 화면에 일곱 곡이 보이게 한다. */
+.tracks:has(> :nth-child(6)) {
+  --row-height: 66px;
+}
+
 .track {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) 88px 40px;
+  align-content: center;
   align-items: baseline;
   width: 100%;
-  padding: 24px 0;
+  height: 100%;
   border-bottom: 1px solid var(--hairline);
   color: var(--muted);
   transition: color 120ms, border-color 120ms;
@@ -138,8 +164,11 @@
   text-align: right;
 }
 
+/* 곡이 적으면 남는 자리를 나눠 가지되 늘어져 보이지 않을 만큼만 높아진다. */
 .track-row {
   position: relative;
+  flex: 1 0 var(--row-height);
+  max-height: 112px;
 }
 
 .track-name {
@@ -164,8 +193,8 @@
 .track-delete {
   position: absolute;
   right: 0;
-  bottom: 4px;
-  padding: 2px 0 2px 12px;
+  top: calc(50% + 10px);
+  padding: 0 0 0 12px;
   color: var(--muted);
   font-size: 13px;
   opacity: 0;
@@ -180,6 +209,10 @@
 
 .track-delete:hover:enabled {
   color: var(--text);
+}
+
+.tracks:has(> :nth-child(6)) .track-title {
+  font-size: 26px;
 }
 
 .track-title {
@@ -268,34 +301,96 @@
   }
 }
 
-/* 슬라이더 셋과 토글 셋을 같은 세 칸에 맞춘다. 설명이 가장 긴 가운데 칸(오프셋)은 줄지 않는다. */
-.settings {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 224px minmax(0, 1fr);
-  gap: 24px;
-  margin-top: 32px;
+.select-keys {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
-.settings-toggles {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  gap: 16px 24px;
-}
-
-/* 좁으면 슬라이더는 두 칸으로 돌아가 볼륨이 다음 줄로 내려가고, 토글은 세 칸을 유지한다. */
-@container (max-width: 520px) {
-  .settings {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .settings-toggles {
-    grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1fr);
+/* 키보드가 없는 기기에서는 쓸모가 없다. */
+@media (hover: none) {
+  .select-keys {
+    display: none;
   }
 }
 
-@container (max-width: 470px) {
-  .settings-toggles {
+/* 지금 설정을 보여 주는 한 줄 버튼. 아래 끝이 오른쪽 패널과 맞는다. */
+.settings-summary {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 44px;
+  margin-top: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  transition: border-color 120ms, color 120ms;
+}
+
+.settings-summary-values {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+
+.settings-summary:hover:enabled {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+/* 설정 창. 제목과 닫기 버튼은 두고 가운데만 스크롤한다. */
+.settings-dialog {
+  width: 720px;
+  max-height: calc(100dvh - 48px);
+}
+
+.settings-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 40px;
+  min-height: 0;
+  /* 스크롤 상자가 포커스 외곽선을 자르지 않을 만큼 넓힌다. */
+  margin: -4px;
+  padding: 4px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--hairline) transparent;
+  scrollbar-width: thin;
+}
+
+.settings-body section {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+
+.settings-body h3 {
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 13px;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .settings-body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -411,25 +506,6 @@
   from {
     transform: scale(1.16);
   }
-}
-
-.select-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.select-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  /* 오른쪽 시작 버튼의 아래 끝에 맞춘다. 41px은 오류 문구 자리와 패널 여백, 테두리다. */
-  margin-top: auto;
-  padding: 24px 0 41px;
-  color: var(--muted);
-  font-size: 13px;
 }
 
 .select-detail {
@@ -662,6 +738,13 @@
   font-size: 13px;
 }
 
+/* 낮은 화면에서 오른쪽 패널까지 스크롤 없이 들어가게 한다. */
+@media (max-height: 760px) {
+  .select {
+    padding-block: 24px;
+  }
+}
+
 @media (max-width: 1080px) {
   .select {
     gap: 48px;
@@ -673,15 +756,20 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .tracks {
-    max-height: 234px;
+  /* 한 줄로 쌓이면 맞출 패널이 없으므로 다섯 곡 남짓까지만 늘어난다. */
+  .tracks,
+  .tracks:has(> :nth-child(6)) {
+    --row-height: 60px;
+    flex: none;
+    max-height: 332px;
   }
 
   .track {
     grid-template-columns: 36px minmax(0, 1fr) 72px 40px;
   }
 
-  .track-title {
+  .track-title,
+  .tracks:has(> :nth-child(6)) .track-title {
     font-size: 24px;
   }
 

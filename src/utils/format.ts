@@ -7,6 +7,10 @@ export function formatScore(score: number) {
   return score.toLocaleString("en-US");
 }
 
+export function formatSpeed(speed: number) {
+  return `${speed.toFixed(2)}x`;
+}
+
 export function formatOffset(offsetMs: number) {
   return `${offsetMs > 0 ? "+" : ""}${offsetMs} ms`;
 }
