@@ -6,6 +6,7 @@ import {
   BODY_WIDTH,
   COLOR,
   DECK_TOP,
+  GLOW_WIDTH,
   LANES,
   LANE_WIDTH,
   NOTE_HEIGHT,
@@ -163,7 +164,7 @@ export class NoteLayers {
       const x = laneCenterX(hold.lane);
       const flicker = 0.85 + 0.15 * Math.sin(2 * Math.PI * HOLD_FLICKER_HZ * time);
       const halo = this.holdGlows.take(this.textures.glow, LANES[hold.lane].color, flicker);
-      halo.setSize(LANE_WIDTH * 1.5, 96);
+      halo.setSize(GLOW_WIDTH, 96);
       halo.position.set(x, lineY);
       const core = this.holdGlows.take(this.textures.glow, 0xffffff, flicker);
       core.setSize(LANE_WIDTH, 26);

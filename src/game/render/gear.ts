@@ -21,7 +21,7 @@ import type { EffectTextures } from "./textures";
 
 const KEYCAP_RADIUS = 6;
 /** 키캡 글자의 최대 폭. Num0처럼 긴 이름은 여기에 맞춰 줄인다. */
-const KEYCAP_LABEL_WIDTH = 50;
+const KEYCAP_LABEL_WIDTH = KEYCAP_SIZE - 14;
 const KEYCAP_TRAVEL = 3;
 const BEAM_HEIGHT = 420;
 const BEAM_ALPHA = 0.5;
@@ -131,7 +131,7 @@ export class Gear {
       .fill({ color, alpha: 0.8 });
     const light = new Graphics().roundRect(-half, -half, KEYCAP_SIZE, KEYCAP_SIZE, KEYCAP_RADIUS).fill(color);
     // 글자색은 tint로 바꾸므로 흰색으로 그려 둔다.
-    const label = createText(text, 22, 0xffffff);
+    const label = createText(text, 24, 0xffffff);
     label.scale.set(Math.min(1, KEYCAP_LABEL_WIDTH / label.width));
     const body = new Container({ x, y: KEYCAP_Y });
     body.addChild(cap, light, label);
