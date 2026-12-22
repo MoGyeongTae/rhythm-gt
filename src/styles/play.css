@@ -39,12 +39,10 @@
 }
 
 .play-side {
-  /* 아래 끝을 기어 데크 하단에 맞춘다. playfield.ts의 deckMargin과 같은 식이다. */
-  --deck-margin: clamp(48px, 11.5dvh, 140px);
-
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  /* 아래 끝을 기어 데크 하단에 맞춘다. --deck-margin은 PlayScreen이 캔버스와 같은 식으로 구해 넣는다. */
   padding: 56px 56px var(--deck-margin);
 }
 

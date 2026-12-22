@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { getDurationSec } from "../../charts/types";
 import { JudgmentList } from "../../components/ui/JudgmentList";
 import { VolumeSetting } from "../../components/ui/VolumeSetting";
 import { controller } from "../../game/controller";
 import { formatAccuracy } from "../../game/engine/scoring";
-import { LANES } from "../../game/render/playfield";
+import { LANES, deckMargin } from "../../game/render/playfield";
 import { Stage } from "../../game/render/Stage";
 import { useKeyDown } from "../../hooks/useKeyDown";
 import { useGameStore, type Round } from "../../store/gameStore";
@@ -24,10 +24,12 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
   const isMenuOpen = useGameStore((state) => state.isPaused && !state.isResuming);
   const stats = useGameStore((state) => state.stats);
   const durationSec = getDurationSec(song, chart);
+  const rootRef = useRef<HTMLElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef<HTMLSpanElement>(null);
 
   const laneKeys = useSettingsStore((state) => state.laneKeys);
+  const judgeLinePercent = useSettingsStore((state) => state.judgeLinePercent);
   const isLaneR = laneKeys.includes("KeyR");
   // 점수가 바뀔 때마다 다시 렌더되므로 레인 키가 바뀔 때만 새로 만든다.
   const keys = useMemo(() => {
@@ -71,6 +73,18 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
     };
   }, [laneKeys]);
 
+  // 옆 패널의 아래 끝을 캔버스와 같은 식으로 구한 기어 데크 하단에 맞춘다.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const update = () =>
+      root.style.setProperty("--deck-margin", `${deckMargin(root.clientHeight, judgeLinePercent)}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [judgeLinePercent]);
+
   // 매 프레임 바뀌는 값은 React 렌더를 거치지 않고 바로 쓴다.
   useEffect(() => {
     let frameId = 0;
@@ -85,7 +99,7 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
   }, [durationSec]);
 
   return (
-    <main className="play">
+    <main ref={rootRef} className="play">
       <div ref={progressRef} className="progress" />
 
       <section className="play-side play-info" aria-label="곡 정보">

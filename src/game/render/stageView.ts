@@ -21,7 +21,10 @@ export class StageView {
   private readonly hud = new Hud();
   private readonly hitEffects = new HitEffects(this.textures);
 
+  /** 플레이 중에는 설정을 바꿀 수 없으므로 스테이지를 만들 때 한 번만 읽는다. */
+  private readonly judgeLinePercent = useSettingsStore.getState().judgeLinePercent;
   private height = 0;
+  private lineY = 0;
 
   constructor() {
     // 글자는 노트를 가리지 않게 노트 아래에 둔다.
@@ -42,7 +45,7 @@ export class StageView {
   update(height: number) {
     if (height !== this.height) this.layout(height);
     const time = controller.chartTime;
-    const lineY = judgeLineY(height);
+    const { lineY } = this;
     this.notes.update(time, lineY, scrollSpeed(height, useSettingsStore.getState().speed));
     this.gear.update(time);
     this.hitEffects.update(controller.events, time, lineY);
@@ -57,7 +60,8 @@ export class StageView {
 
   private layout(height: number) {
     this.height = height;
-    const lineY = judgeLineY(height);
+    const lineY = judgeLineY(height, this.judgeLinePercent);
+    this.lineY = lineY;
 
     // 레인은 판정선까지만 그리고 그 아래는 기어가 덮는다. 데크 아래 여백은 캔버스 배경이다.
     this.frame.clear().rect(0, 0, STAGE_WIDTH, lineY).fill(COLOR.lane);

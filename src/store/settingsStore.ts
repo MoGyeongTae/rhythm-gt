@@ -6,6 +6,8 @@ const STORAGE_KEY = "rhythm-gt:settings:v1";
 
 export const SPEED = { min: 1, max: 3, step: 0.25, initial: 2 } as const;
 export const OFFSET = { min: -100, max: 100, step: 10, initial: 0 } as const;
+/** 화면 위에서 판정선까지의 거리(화면 높이의 %) */
+export const JUDGE_LINE = { min: 58, max: 78, step: 1, initial: 65 } as const;
 export const VOLUME = { min: 0, max: 100, step: 5, initial: 80 } as const;
 
 type Range = { min: number; max: number; step: number; initial: number };
@@ -14,6 +16,8 @@ type Settings = {
   speed: number;
   /** 판정과 노트 표시를 늦추는 양(ms). 입력이 계속 늦게 잡히면 올린다. */
   offsetMs: number;
+  /** 판정선 위치(%). 낮을수록 판정선이 올라가고 레인이 짧아진다. */
+  judgeLinePercent: number;
   /** 키를 누를 때 타격음을 낸다. */
   hitSound: boolean;
   /** 판정 아래에 FAST / SLOW를 표시한다. */
@@ -29,6 +33,7 @@ type Settings = {
 type SettingsState = Settings & {
   setSpeed: (value: number) => void;
   setOffset: (value: number) => void;
+  setJudgeLinePercent: (value: number) => void;
   setHitSound: (value: boolean) => void;
   setShowFastSlow: (value: boolean) => void;
   setPreviewAudio: (value: boolean) => void;
@@ -59,6 +64,7 @@ function loadSettings(): Settings {
   return {
     speed: snap(stored?.speed, SPEED),
     offsetMs: snapOffset(stored?.offsetMs),
+    judgeLinePercent: snap(stored?.judgeLinePercent, JUDGE_LINE),
     hitSound: stored?.hitSound !== false,
     showFastSlow: stored?.showFastSlow !== false,
     previewAudio: stored?.previewAudio !== false,
@@ -71,13 +77,25 @@ function loadSettings(): Settings {
 export const useSettingsStore = create<SettingsState>((set, get) => {
   const update = (patch: Partial<Settings>) => {
     set(patch);
-    const { speed, offsetMs, hitSound, showFastSlow, previewAudio, laneKeys, volume, muted } = get();
-    writeJson(STORAGE_KEY, { speed, offsetMs, hitSound, showFastSlow, previewAudio, laneKeys, volume, muted });
+    const { speed, offsetMs, judgeLinePercent, hitSound, showFastSlow, previewAudio, laneKeys, volume, muted } =
+      get();
+    writeJson(STORAGE_KEY, {
+      speed,
+      offsetMs,
+      judgeLinePercent,
+      hitSound,
+      showFastSlow,
+      previewAudio,
+      laneKeys,
+      volume,
+      muted,
+    });
   };
   return {
     ...loadSettings(),
     setSpeed: (value) => update({ speed: snap(value, SPEED) }),
     setOffset: (value) => update({ offsetMs: snapOffset(value) }),
+    setJudgeLinePercent: (value) => update({ judgeLinePercent: snap(value, JUDGE_LINE) }),
     setHitSound: (hitSound) => update({ hitSound }),
     setShowFastSlow: (showFastSlow) => update({ showFastSlow }),
     setPreviewAudio: (previewAudio) => update({ previewAudio }),

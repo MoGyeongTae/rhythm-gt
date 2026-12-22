@@ -28,6 +28,12 @@ const READY_FADE_SEC = 0.3;
 /** 판정선 중앙에서 글자 중심까지. 가장 큰 히트 링(반지름 70px)보다 위에 두고, PERFECT가 커지는 순간에도 FAST / SLOW와 겹치지 않게 띄운다. */
 const JUDGMENT_Y = -128;
 const FAST_SLOW_Y = -92;
+/** 콤보 숫자 중심의 높이(판정선 y에 대한 비율) */
+const COMBO_Y_RATIO = 0.38;
+/** 레인이 짧을 때 콤보 숫자 중심에서 판정선까지 남기는 거리. 카운트다운과 PERFECT가 가장 커져도 서로 겹치지 않는다. */
+const COMBO_LINE_GAP = 242;
+/** 카운트다운이 가장 커져도 화면 위로 잘리지 않는 높이 */
+const COMBO_MIN_Y = 80;
 
 /** 키 빔 위에서도 읽히도록 얇고 어두운 테두리를 두른 글자 */
 function createLabel(text: string, fontSize: number, color: number) {
@@ -79,7 +85,7 @@ export class Hud {
   }
 
   layout(lineY: number) {
-    this.combo.y = lineY * 0.38;
+    this.combo.y = Math.max(COMBO_MIN_Y, Math.min(lineY * COMBO_Y_RATIO, lineY - COMBO_LINE_GAP));
     this.comboLabel.y = this.combo.y + COMBO_LABEL_Y;
     this.countdown.y = this.combo.y;
     this.ready.y = this.comboLabel.y;
