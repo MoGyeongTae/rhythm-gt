@@ -17,9 +17,9 @@ export function useModalDialog({ onKeyDown, onKeyUp, closeOnBackdrop = false }: 
 
   const close = () => dialogRef.current?.close();
 
-  /** 브라우저 주소창으로 빠지지 않도록 대화상자 안에서만 돈다. */
+  /** 브라우저 주소창으로 빠지지 않도록 대화상자 안에서만 돈다. 라디오 묶음에서는 고른 것에만 멈춘다. */
   const moveFocus = (delta: 1 | -1) => {
-    const selector = "button:enabled, input:enabled";
+    const selector = 'button:enabled, input:enabled:not([type="radio"]:not(:checked))';
     const controls = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(selector) ?? []);
     const index = controls.findIndex((control) => control === document.activeElement);
     const next = index === -1 && delta === -1 ? -1 : index + delta;

@@ -11,23 +11,22 @@ import {
   KEYCAP_Y,
   LANES,
   LANE_WIDTH,
-  NOTE_HEIGHT,
-  NOTE_WIDTH,
   STAGE_WIDTH,
   laneCenterX,
 } from "./playfield";
-import { bounce, createRect, createText, fadeOut } from "./primitives";
+import { createRect, createText, fadeOut } from "./primitives";
+import { LINE_GLOW_ALPHA, LINE_GLOW_HEIGHT, LINE_HALO_ALPHA, LINE_HALO_HEIGHT } from "./stageStyle";
 import type { EffectTextures } from "./textures";
 
 const KEYCAP_RADIUS = 6;
 /** 키캡 글자의 최대 폭. Num0처럼 긴 이름은 여기에 맞춰 줄인다. */
 const KEYCAP_LABEL_WIDTH = KEYCAP_SIZE - 14;
 const KEYCAP_TRAVEL = 3;
+/** 누른 키캡을 채우는 레인 색의 알파 */
+const KEYCAP_LIGHT_ALPHA = 0.86;
 const BEAM_HEIGHT = 420;
-const BEAM_ALPHA = 0.5;
+const BEAM_ALPHA = 0.41;
 const BEAM_FADE_MS = 140;
-const RECOIL_MS = 130;
-const RECOIL_SCALE = 0.07;
 const MISS_FLASH_SEC = 0.28;
 const DECK_RADIUS = 8;
 /** 키캡 아래 띠에 적는 기어 이름과 배속의 중심 */
@@ -35,14 +34,13 @@ const DECK_LABEL_Y = DECK_BOTTOM - 11;
 const DECK_LABEL_INSET = 14;
 const DECK_LABEL_ALPHA = 0.45;
 
-/** 리셉터, 키캡, 기어 데크, 키 빔, 판정선, 미스 플래시. 노트 위아래로 나뉘어 그려지므로 층을 따로 내놓는다. */
+/** 키캡, 기어 데크, 키 빔, 판정선, 미스 플래시. 노트 위아래로 나뉘어 그려지므로 층을 따로 내놓는다. */
 export class Gear {
   readonly beams: Sprite[];
-  /** 리셉터, 키캡, 기어 데크 */
+  /** 키캡, 기어 데크 */
   readonly keyArea = new Container();
   /** 노트 위에 그리는 판정선 */
   readonly judgeLine = new Container();
-  private readonly receptors: Array<{ body: Container; light: Graphics }>;
   private readonly keycaps: Array<{ body: Container; light: Graphics; label: Text }>;
   /** 붉은 빛은 노트 아래, 판정선에 겹치는 띠는 판정선 위에 그린다. */
   private readonly missFlashes: Array<{ rise: Sprite; edge: Sprite }>;
@@ -56,7 +54,6 @@ export class Gear {
       beam.x = laneCenterX(lane);
       return beam;
     });
-    this.receptors = LANES.map(({ lane, color }) => this.createReceptor(laneCenterX(lane), color));
     const { laneKeys, speed } = useSettingsStore.getState();
     this.keycaps = LANES.map(({ lane, color }) =>
       this.createKeycap(laneCenterX(lane), color, formatKeyCode(laneKeys[lane])),
@@ -68,11 +65,16 @@ export class Gear {
       return { rise, edge };
     });
 
-    const glow = new Sprite({ texture: this.textures.band, tint: COLOR.cyan, anchor: 0.5, alpha: 0.5 });
+    const glow = new Sprite({
+      texture: this.textures.band,
+      tint: COLOR.cyan,
+      anchor: 0.5,
+      alpha: LINE_GLOW_ALPHA,
+    });
     glow.blendMode = "add";
-    glow.setSize(STAGE_WIDTH, 48);
-    const halo = createRect(COLOR.cyan, STAGE_WIDTH, JUDGE_LINE_HEIGHT + 4);
-    halo.alpha = 0.55;
+    glow.setSize(STAGE_WIDTH, LINE_GLOW_HEIGHT);
+    const halo = createRect(COLOR.cyan, STAGE_WIDTH, LINE_HALO_HEIGHT);
+    halo.alpha = LINE_HALO_ALPHA;
     const line = createRect(0xffffff, STAGE_WIDTH, JUDGE_LINE_HEIGHT);
     for (const part of [glow, halo, line]) part.x = STAGE_WIDTH / 2;
 
@@ -81,7 +83,6 @@ export class Gear {
       ...createDeck(speed),
       ...this.keycaps.map(({ body }) => body),
       glow,
-      ...this.receptors.map(({ body }) => body),
       ...this.missFlashes.map(({ rise }) => rise),
     );
     this.judgeLine.addChild(halo, line, ...this.missFlashes.map(({ edge }) => edge));
@@ -103,22 +104,6 @@ export class Gear {
     const sprite = new Sprite({ texture: this.textures.rise, tint: color, anchor: { x: 0.5, y: 1 } });
     sprite.setSize(LANE_WIDTH, height);
     return sprite;
-  }
-
-  private createReceptor(x: number, color: number) {
-    const width = NOTE_WIDTH + 6;
-    const height = NOTE_HEIGHT + 8;
-    const slot = new Graphics()
-      .roundRect(-width / 2, -height / 2, width, height, 5)
-      .fill({ color: COLOR.lane, alpha: 0.6 })
-      .stroke({ width: 1.5, color, alpha: 0.55 });
-    const light = new Graphics()
-      .roundRect(-width / 2, -height / 2, width, height, 5)
-      .fill({ color, alpha: 0.55 })
-      .stroke({ width: 2, color });
-    const body = new Container({ x });
-    body.addChild(slot, light);
-    return { body, light };
   }
 
   private createKeycap(x: number, color: number, text: string) {
@@ -144,13 +129,9 @@ export class Gear {
       const light = controller.held[lane] ? 1 : fadeOut((now - controller.releasedAt[lane]) / BEAM_FADE_MS);
       this.beams[lane].alpha = light * BEAM_ALPHA;
 
-      const receptor = this.receptors[lane];
-      receptor.light.alpha = light;
-      receptor.body.scale.set(1 - RECOIL_SCALE * bounce((now - controller.pressedAt[lane]) / RECOIL_MS));
-
       const keycap = this.keycaps[lane];
       keycap.body.y = KEYCAP_Y + KEYCAP_TRAVEL * light;
-      keycap.light.alpha = light;
+      keycap.light.alpha = light * KEYCAP_LIGHT_ALPHA;
       keycap.label.tint = light > 0.5 ? COLOR.lane : COLOR.text;
     }
   }

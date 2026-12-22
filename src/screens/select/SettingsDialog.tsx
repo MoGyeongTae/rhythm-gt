@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { RangeSetting } from "../../components/ui/RangeSetting";
+import { SegmentSetting } from "../../components/ui/SegmentSetting";
 import { ToggleSetting } from "../../components/ui/ToggleSetting";
 import { VolumeSetting } from "../../components/ui/VolumeSetting";
 import { formatLaneKeys } from "../../game/engine/laneKeys";
@@ -8,6 +9,12 @@ import { JUDGE_LINE, OFFSET, SPEED, useSettingsStore } from "../../store/setting
 import { formatOffset, formatSpeed } from "../../utils/format";
 import { CalibrationDialog } from "./CalibrationDialog";
 import { KeyBindingDialog } from "./KeyBindingDialog";
+import { NotePreview } from "./NotePreview";
+
+const NOTE_THICKNESS_OPTIONS = [
+  { value: "normal", label: "보통" },
+  { value: "thick", label: "두껍게" },
+] as const;
 
 type SubDialog = "keys" | "calibration";
 
@@ -51,6 +58,7 @@ function SettingsForm({ returnedFrom, onOpen, onClose }: SettingsFormProps) {
     speed,
     offsetMs,
     judgeLinePercent,
+    noteThickness,
     hitSound,
     showFastSlow,
     previewAudio,
@@ -58,6 +66,7 @@ function SettingsForm({ returnedFrom, onOpen, onClose }: SettingsFormProps) {
     setSpeed,
     setOffset,
     setJudgeLinePercent,
+    setNoteThickness,
     setHitSound,
     setShowFastSlow,
     setPreviewAudio,
@@ -160,6 +169,16 @@ function SettingsForm({ returnedFrom, onOpen, onClose }: SettingsFormProps) {
             checked={previewAudio}
             onChange={setPreviewAudio}
           />
+          <div className="note-setting">
+            <SegmentSetting
+              label="노트 두께"
+              hint="사각형 노트의 세로 두께"
+              value={noteThickness}
+              options={NOTE_THICKNESS_OPTIONS}
+              onChange={setNoteThickness}
+            />
+            <NotePreview thickness={noteThickness} />
+          </div>
         </section>
       </div>
 

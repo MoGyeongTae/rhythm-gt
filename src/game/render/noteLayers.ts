@@ -9,23 +9,26 @@ import {
   GLOW_WIDTH,
   LANES,
   LANE_WIDTH,
-  NOTE_HEIGHT,
   PAST_FADE_DISTANCE,
   STAGE_BLEED,
   STAGE_WIDTH,
   laneCenterX,
   noteCenterY,
+  type NoteShape,
 } from "./playfield";
 import { createRect } from "./primitives";
 import { SpritePool } from "./spritePool";
+import { BODY_ALPHA } from "./stageStyle";
 import { createNoteTexture, TAIL_HEIGHT, type EffectTextures } from "./textures";
 
 const BAR_LINE_ALPHA = 0.16;
 /** 놓친 롱노트. 레인 색 대신 채도를 뺀 색을 쓴다. */
 const LOST_COLOR = 0x9aa6c4;
 const LOST_ALPHA = 0.25;
-const BODY_ALPHA = 0.8;
 const HOLD_FLICKER_HZ = 9;
+/** 빔과 롱노트 몸통 위에 더해져 쉽게 하얗게 포화하므로 흰 코어를 더 낮춘다. */
+const HOLD_HALO_ALPHA = 0.75;
+const HOLD_CORE_ALPHA = 0.45;
 
 /** 단타, 롱노트, 마디선, 홀드 글로우. 사이에 다른 층이 끼므로 층을 따로 내놓는다. */
 export class NoteLayers {
@@ -34,12 +37,16 @@ export class NoteLayers {
   readonly mask = new Graphics();
   private readonly notes = new SpritePool();
   private readonly holdGlows = new SpritePool("add");
-  private readonly noteTextures = LANES.map(({ color }) => createNoteTexture(color));
-  private readonly lostTexture = createNoteTexture(LOST_COLOR);
+  private readonly noteTextures: Texture[];
+  private readonly lostTexture: Texture;
+  private readonly noteHeight: number;
   private readonly textures: EffectTextures;
 
-  constructor(textures: EffectTextures) {
+  constructor(textures: EffectTextures, noteShape: NoteShape) {
     this.textures = textures;
+    this.noteTextures = LANES.map(({ color }) => createNoteTexture(color, noteShape));
+    this.lostTexture = createNoteTexture(LOST_COLOR, noteShape);
+    this.noteHeight = noteShape.height;
     this.notes.root.mask = this.mask;
   }
 
@@ -98,7 +105,7 @@ export class NoteLayers {
       for (let i = session.firstActive; i < session.notes.length; i += 1) {
         const note = session.notes[i];
         const y = noteCenterY(note.time, time, lineY, pxPerSec);
-        if (y < -NOTE_HEIGHT) break;
+        if (y < -this.noteHeight) break;
         if (note.state === "completed") continue;
         if (isLong(note)) this.drawLongNote(note, time, lineY, pxPerSec);
         else if (note.state === "pending") this.drawHead(note, y, lineY);
@@ -163,10 +170,10 @@ export class NoteLayers {
       if (!hold || hold.graceUntil !== null) continue;
       const x = laneCenterX(hold.lane);
       const flicker = 0.85 + 0.15 * Math.sin(2 * Math.PI * HOLD_FLICKER_HZ * time);
-      const halo = this.holdGlows.take(this.textures.glow, LANES[hold.lane].color, flicker);
+      const halo = this.holdGlows.take(this.textures.glow, LANES[hold.lane].color, flicker * HOLD_HALO_ALPHA);
       halo.setSize(GLOW_WIDTH, 96);
       halo.position.set(x, lineY);
-      const core = this.holdGlows.take(this.textures.glow, 0xffffff, flicker);
+      const core = this.holdGlows.take(this.textures.glow, 0xffffff, flicker * HOLD_CORE_ALPHA);
       core.setSize(LANE_WIDTH, 26);
       core.position.set(x, lineY);
     }

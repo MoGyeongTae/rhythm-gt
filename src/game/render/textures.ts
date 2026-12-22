@@ -1,17 +1,29 @@
-import { CanvasSource, Texture } from "pixi.js";
-import { BODY_WIDTH, NOTE_HEIGHT, NOTE_WIDTH } from "./playfield";
+import { CanvasSource, Color, Texture } from "pixi.js";
+import { BODY_WIDTH, NOTE_WIDTH, type NoteShape } from "./playfield";
+import {
+  BODY_EDGE,
+  BODY_FILL_ALPHA,
+  BODY_GLOW_ALPHA,
+  BODY_GLOW_BLUR,
+  LINE_GLOW_HEIGHT,
+  LINE_GLOW_STOPS,
+  NOTE_GLOW_ALPHA,
+  NOTE_GLOW_BLUR,
+  NOTE_HIGHLIGHT_ALPHA,
+  NOTE_HIGHLIGHT_HEIGHT,
+  NOTE_SHADE_ALPHA,
+  NOTE_SHEEN_ALPHA,
+  TAIL_RADIUS,
+  type Stops,
+} from "./stageStyle";
 
 /** 고해상도 화면에서도 흐려지지 않게 두 배로 그린다. */
 const SCALE = 2;
+/** 글로우가 잘리지 않게 텍스처 가장자리에 두는 여백 */
 const NOTE_GLOW = 12;
 const BODY_GLOW = 6;
-const BODY_FILL_ALPHA = 0.34;
-const BODY_EDGE = 2;
 /** 몸통 꼬리 텍스처의 높이. 꼬리 끝선과 둥근 모서리가 들어간다. */
 export const TAIL_HEIGHT = 12;
-const TAIL_RADIUS = 5;
-
-type Stops = ReadonlyArray<[offset: number, alpha: number]>;
 
 function drawTexture(width: number, height: number, draw: (context: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement("canvas");
@@ -47,20 +59,26 @@ function drawRadial(stops: Stops, radius: number) {
 }
 
 /** 글로우 여백이 사방으로 같아서 텍스처 중심이 곧 노트 중심이다. */
-export function createNoteTexture(color: number) {
-  const css = `#${color.toString(16).padStart(6, "0")}`;
-  return drawTexture(NOTE_WIDTH + NOTE_GLOW * 2, NOTE_HEIGHT + NOTE_GLOW * 2, (context) => {
+export function createNoteTexture(color: number, { height, radius }: NoteShape) {
+  return drawTexture(NOTE_WIDTH + NOTE_GLOW * 2, height + NOTE_GLOW * 2, (context) => {
     context.beginPath();
-    context.roundRect(NOTE_GLOW, NOTE_GLOW, NOTE_WIDTH, NOTE_HEIGHT, 3);
-    context.fillStyle = css;
-    context.shadowColor = css;
+    context.roundRect(NOTE_GLOW, NOTE_GLOW, NOTE_WIDTH, height, radius);
+    context.fillStyle = new Color(color).toHex();
+    context.shadowColor = new Color(color).setAlpha(NOTE_GLOW_ALPHA).toRgbaString();
     // shadowBlur는 context.scale의 영향을 받지 않는다.
-    context.shadowBlur = NOTE_GLOW * SCALE * 0.8;
+    context.shadowBlur = NOTE_GLOW_BLUR * SCALE;
     context.fill();
     context.shadowColor = "transparent";
     context.clip();
-    context.fillStyle = "rgba(255, 255, 255, 0.88)";
-    context.fillRect(NOTE_GLOW, NOTE_GLOW, NOTE_WIDTH, 2);
+    const shading = context.createLinearGradient(0, NOTE_GLOW, 0, NOTE_GLOW + height);
+    shading.addColorStop(0, `rgba(255, 255, 255, ${NOTE_SHEEN_ALPHA})`);
+    shading.addColorStop(0.5, "rgba(255, 255, 255, 0)");
+    shading.addColorStop(0.5, "rgba(0, 0, 0, 0)");
+    shading.addColorStop(1, `rgba(0, 0, 0, ${NOTE_SHADE_ALPHA})`);
+    context.fillStyle = shading;
+    context.fillRect(NOTE_GLOW, NOTE_GLOW, NOTE_WIDTH, height);
+    context.fillStyle = `rgba(255, 255, 255, ${NOTE_HIGHLIGHT_ALPHA})`;
+    context.fillRect(NOTE_GLOW, NOTE_GLOW, NOTE_WIDTH, NOTE_HIGHLIGHT_HEIGHT);
   });
 }
 
@@ -88,8 +106,8 @@ function createBodyTexture(hasTail: boolean) {
     drawOutline(BODY_EDGE / 2);
     context.lineWidth = BODY_EDGE;
     context.strokeStyle = "#fff";
-    context.shadowColor = "#fff";
-    context.shadowBlur = BODY_GLOW * SCALE * 0.7;
+    context.shadowColor = `rgba(255, 255, 255, ${BODY_GLOW_ALPHA})`;
+    context.shadowBlur = BODY_GLOW_BLUR * SCALE;
     context.stroke();
   });
 }
@@ -100,7 +118,7 @@ export function createEffectTextures() {
     /** 아래로 갈수록 밝아지는 세로 그라데이션 */
     rise: drawLinear([[0, 0], [0.5, 0.18], [1, 1]], 128),
     /** 가운데가 밝은 가로 띠 */
-    band: drawLinear([[0, 0], [0.3, 0.12], [0.5, 1], [0.7, 0.12], [1, 0]], 48),
+    band: drawLinear(LINE_GLOW_STOPS, LINE_GLOW_HEIGHT),
     body: createBodyTexture(false),
     tail: createBodyTexture(true),
     ring: drawRadial([[0, 0], [0.72, 0], [0.86, 0.3], [0.91, 1], [0.95, 0.9], [1, 0]], 64),

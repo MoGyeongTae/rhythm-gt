@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { parseLaneKeys, type LaneKeys } from "../game/engine/laneKeys";
+import type { NoteThickness } from "../game/render/playfield";
 import { readJson, writeJson } from "../utils/storage";
 
 const STORAGE_KEY = "rhythm-gt:settings:v1";
@@ -18,6 +19,8 @@ type Settings = {
   offsetMs: number;
   /** 판정선 위치(%). 낮을수록 판정선이 올라가고 레인이 짧아진다. */
   judgeLinePercent: number;
+  /** 노트의 세로 두께. 판정과 낙하 속도에는 영향이 없다. */
+  noteThickness: NoteThickness;
   /** 키를 누를 때 타격음을 낸다. */
   hitSound: boolean;
   /** 판정 아래에 FAST / SLOW를 표시한다. */
@@ -34,6 +37,7 @@ type SettingsState = Settings & {
   setSpeed: (value: number) => void;
   setOffset: (value: number) => void;
   setJudgeLinePercent: (value: number) => void;
+  setNoteThickness: (value: NoteThickness) => void;
   setHitSound: (value: boolean) => void;
   setShowFastSlow: (value: boolean) => void;
   setPreviewAudio: (value: boolean) => void;
@@ -65,6 +69,7 @@ function loadSettings(): Settings {
     speed: snap(stored?.speed, SPEED),
     offsetMs: snapOffset(stored?.offsetMs),
     judgeLinePercent: snap(stored?.judgeLinePercent, JUDGE_LINE),
+    noteThickness: stored?.noteThickness === "thick" ? "thick" : "normal",
     hitSound: stored?.hitSound !== false,
     showFastSlow: stored?.showFastSlow !== false,
     previewAudio: stored?.previewAudio !== false,
@@ -77,12 +82,23 @@ function loadSettings(): Settings {
 export const useSettingsStore = create<SettingsState>((set, get) => {
   const update = (patch: Partial<Settings>) => {
     set(patch);
-    const { speed, offsetMs, judgeLinePercent, hitSound, showFastSlow, previewAudio, laneKeys, volume, muted } =
-      get();
+    const {
+      speed,
+      offsetMs,
+      judgeLinePercent,
+      noteThickness,
+      hitSound,
+      showFastSlow,
+      previewAudio,
+      laneKeys,
+      volume,
+      muted,
+    } = get();
     writeJson(STORAGE_KEY, {
       speed,
       offsetMs,
       judgeLinePercent,
+      noteThickness,
       hitSound,
       showFastSlow,
       previewAudio,
@@ -96,6 +112,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     setSpeed: (value) => update({ speed: snap(value, SPEED) }),
     setOffset: (value) => update({ offsetMs: snapOffset(value) }),
     setJudgeLinePercent: (value) => update({ judgeLinePercent: snap(value, JUDGE_LINE) }),
+    setNoteThickness: (noteThickness) => update({ noteThickness }),
     setHitSound: (hitSound) => update({ hitSound }),
     setShowFastSlow: (showFastSlow) => update({ showFastSlow }),
     setPreviewAudio: (previewAudio) => update({ previewAudio }),
