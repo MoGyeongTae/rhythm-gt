@@ -6,6 +6,7 @@ const STORAGE_KEY = "rhythm-gt:settings:v1";
 
 export const SPEED = { min: 1, max: 3, step: 0.25, initial: 2 } as const;
 export const OFFSET = { min: -100, max: 100, step: 10, initial: 0 } as const;
+export const VOLUME = { min: 0, max: 100, step: 5, initial: 80 } as const;
 
 type Range = { min: number; max: number; step: number; initial: number };
 
@@ -20,6 +21,9 @@ type Settings = {
   /** 곡을 고르면 하이라이트를 들려준다. */
   previewAudio: boolean;
   laneKeys: LaneKeys;
+  /** 모든 소리에 곱하는 음량(%). 음소거해도 그대로 두었다가 해제하면 되돌린다. */
+  volume: number;
+  muted: boolean;
 };
 
 type SettingsState = Settings & {
@@ -29,6 +33,9 @@ type SettingsState = Settings & {
   setShowFastSlow: (value: boolean) => void;
   setPreviewAudio: (value: boolean) => void;
   setLaneKeys: (value: LaneKeys) => void;
+  /** 음량을 바꾸면 음소거도 푼다. */
+  setVolume: (value: number) => void;
+  setMuted: (value: boolean) => void;
 };
 
 function snap(value: unknown, { min, max, step, initial }: Range) {
@@ -41,6 +48,11 @@ export function snapOffset(value: unknown) {
   return snap(value, OFFSET);
 }
 
+/** 0%이거나 음소거면 정확히 0이다. 귀에 고르게 들리도록 제곱으로 줄인다. */
+export function masterGain({ volume, muted }: Pick<Settings, "volume" | "muted">) {
+  return muted ? 0 : (volume / 100) ** 2;
+}
+
 /** 저장된 값이 없거나 잘못된 항목은 기본값으로 채운다. */
 function loadSettings(): Settings {
   const stored = readJson(STORAGE_KEY) as Partial<Record<keyof Settings, unknown>> | null;
@@ -51,14 +63,16 @@ function loadSettings(): Settings {
     showFastSlow: stored?.showFastSlow !== false,
     previewAudio: stored?.previewAudio !== false,
     laneKeys: parseLaneKeys(stored?.laneKeys),
+    volume: snap(stored?.volume, VOLUME),
+    muted: stored?.muted === true,
   };
 }
 
 export const useSettingsStore = create<SettingsState>((set, get) => {
   const update = (patch: Partial<Settings>) => {
     set(patch);
-    const { speed, offsetMs, hitSound, showFastSlow, previewAudio, laneKeys } = get();
-    writeJson(STORAGE_KEY, { speed, offsetMs, hitSound, showFastSlow, previewAudio, laneKeys });
+    const { speed, offsetMs, hitSound, showFastSlow, previewAudio, laneKeys, volume, muted } = get();
+    writeJson(STORAGE_KEY, { speed, offsetMs, hitSound, showFastSlow, previewAudio, laneKeys, volume, muted });
   };
   return {
     ...loadSettings(),
@@ -68,5 +82,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     setShowFastSlow: (showFastSlow) => update({ showFastSlow }),
     setPreviewAudio: (previewAudio) => update({ previewAudio }),
     setLaneKeys: (value) => update({ laneKeys: parseLaneKeys(value) }),
+    setVolume: (value) => update({ volume: snap(value, VOLUME), muted: false }),
+    setMuted: (muted) => update({ muted }),
   };
 });
