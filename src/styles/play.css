@@ -83,6 +83,10 @@
   color: var(--text);
 }
 
+.shortcuts[data-paused="true"] {
+  visibility: hidden;
+}
+
 .shortcuts kbd {
   margin-right: 8px;
   color: var(--text);
@@ -128,6 +132,36 @@
 
 .pause-volume {
   width: min(240px, calc(100% - 48px));
+}
+
+.pause-menu {
+  display: grid;
+  gap: 8px;
+  width: min(240px, calc(100% - 48px));
+}
+
+.pause-menu .button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 16px;
+}
+
+.pause-menu .button:not(.button-primary) {
+  color: var(--muted);
+}
+
+.pause-menu .button:not(.button-primary):hover,
+.pause-menu .button:not(.button-primary):focus-visible {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.pause-menu kbd {
+  font: inherit;
+  font-weight: 400;
+  opacity: 0.7;
 }
 
 @media (max-width: 1080px) {
