@@ -9,12 +9,12 @@ import {
   GLOW_WIDTH,
   LANES,
   LANE_WIDTH,
-  NOTE_HEIGHT,
   PAST_FADE_DISTANCE,
   STAGE_BLEED,
   STAGE_WIDTH,
   laneCenterX,
   noteCenterY,
+  type NoteShape,
 } from "./playfield";
 import { createRect } from "./primitives";
 import { SpritePool } from "./spritePool";
@@ -34,12 +34,16 @@ export class NoteLayers {
   readonly mask = new Graphics();
   private readonly notes = new SpritePool();
   private readonly holdGlows = new SpritePool("add");
-  private readonly noteTextures = LANES.map(({ color }) => createNoteTexture(color));
-  private readonly lostTexture = createNoteTexture(LOST_COLOR);
+  private readonly noteTextures: Texture[];
+  private readonly lostTexture: Texture;
+  private readonly noteHeight: number;
   private readonly textures: EffectTextures;
 
-  constructor(textures: EffectTextures) {
+  constructor(textures: EffectTextures, noteShape: NoteShape) {
     this.textures = textures;
+    this.noteTextures = LANES.map(({ color }) => createNoteTexture(color, noteShape));
+    this.lostTexture = createNoteTexture(LOST_COLOR, noteShape);
+    this.noteHeight = noteShape.height;
     this.notes.root.mask = this.mask;
   }
 
@@ -98,7 +102,7 @@ export class NoteLayers {
       for (let i = session.firstActive; i < session.notes.length; i += 1) {
         const note = session.notes[i];
         const y = noteCenterY(note.time, time, lineY, pxPerSec);
-        if (y < -NOTE_HEIGHT) break;
+        if (y < -this.noteHeight) break;
         if (note.state === "completed") continue;
         if (isLong(note)) this.drawLongNote(note, time, lineY, pxPerSec);
         else if (note.state === "pending") this.drawHead(note, y, lineY);

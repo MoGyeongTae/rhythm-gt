@@ -11,10 +11,10 @@ import {
   KEYCAP_Y,
   LANES,
   LANE_WIDTH,
-  NOTE_HEIGHT,
   NOTE_WIDTH,
   STAGE_WIDTH,
   laneCenterX,
+  type NoteShape,
 } from "./playfield";
 import { bounce, createRect, createText, fadeOut } from "./primitives";
 import type { EffectTextures } from "./textures";
@@ -48,7 +48,7 @@ export class Gear {
   private readonly missFlashes: Array<{ rise: Sprite; edge: Sprite }>;
   private readonly textures: EffectTextures;
 
-  constructor(textures: EffectTextures) {
+  constructor(textures: EffectTextures, noteShape: NoteShape) {
     this.textures = textures;
     this.beams = LANES.map(({ lane, color }) => {
       const beam = this.createRise(color, BEAM_HEIGHT);
@@ -56,7 +56,7 @@ export class Gear {
       beam.x = laneCenterX(lane);
       return beam;
     });
-    this.receptors = LANES.map(({ lane, color }) => this.createReceptor(laneCenterX(lane), color));
+    this.receptors = LANES.map(({ lane, color }) => this.createReceptor(laneCenterX(lane), color, noteShape));
     const { laneKeys, speed } = useSettingsStore.getState();
     this.keycaps = LANES.map(({ lane, color }) =>
       this.createKeycap(laneCenterX(lane), color, formatKeyCode(laneKeys[lane])),
@@ -105,15 +105,17 @@ export class Gear {
     return sprite;
   }
 
-  private createReceptor(x: number, color: number) {
+  /** 노트보다 사방으로 조금 크고 중심이 같아, 정시에 온 노트가 안에 꼭 맞게 들어온다. */
+  private createReceptor(x: number, color: number, noteShape: NoteShape) {
     const width = NOTE_WIDTH + 6;
-    const height = NOTE_HEIGHT + 8;
+    const height = noteShape.height + 8;
+    const radius = noteShape.radius + 2;
     const slot = new Graphics()
-      .roundRect(-width / 2, -height / 2, width, height, 5)
+      .roundRect(-width / 2, -height / 2, width, height, radius)
       .fill({ color: COLOR.lane, alpha: 0.6 })
       .stroke({ width: 1.5, color, alpha: 0.55 });
     const light = new Graphics()
-      .roundRect(-width / 2, -height / 2, width, height, 5)
+      .roundRect(-width / 2, -height / 2, width, height, radius)
       .fill({ color, alpha: 0.55 })
       .stroke({ width: 2, color });
     const body = new Container({ x });

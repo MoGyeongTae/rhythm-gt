@@ -5,7 +5,16 @@ import { Gear } from "./gear";
 import { HitEffects } from "./hitEffects";
 import { Hud } from "./hud";
 import { NoteLayers } from "./noteLayers";
-import { COLOR, LANES, LANE_WIDTH, STAGE_BLEED, STAGE_WIDTH, judgeLineY, scrollSpeed } from "./playfield";
+import {
+  COLOR,
+  LANES,
+  LANE_WIDTH,
+  NOTE_SHAPES,
+  STAGE_BLEED,
+  STAGE_WIDTH,
+  judgeLineY,
+  scrollSpeed,
+} from "./playfield";
 import { createEffectTextures } from "./textures";
 
 const SEPARATOR_ALPHA = 0.18;
@@ -14,15 +23,17 @@ const SEPARATOR_ALPHA = 0.18;
 export class StageView {
   readonly root = new Container({ x: STAGE_BLEED });
 
+  /** 플레이 중에는 설정을 바꿀 수 없으므로 두께와 판정선 위치는 스테이지를 만들 때 한 번만 읽는다. */
+  private readonly noteShape = NOTE_SHAPES[useSettingsStore.getState().noteThickness];
+  private readonly judgeLinePercent = useSettingsStore.getState().judgeLinePercent;
+
   private readonly textures = createEffectTextures();
   private readonly frame = new Graphics();
-  private readonly gear = new Gear(this.textures);
-  private readonly notes = new NoteLayers(this.textures);
+  private readonly gear = new Gear(this.textures, this.noteShape);
+  private readonly notes = new NoteLayers(this.textures, this.noteShape);
   private readonly hud = new Hud();
   private readonly hitEffects = new HitEffects(this.textures);
 
-  /** 플레이 중에는 설정을 바꿀 수 없으므로 스테이지를 만들 때 한 번만 읽는다. */
-  private readonly judgeLinePercent = useSettingsStore.getState().judgeLinePercent;
   private height = 0;
   private lineY = 0;
 

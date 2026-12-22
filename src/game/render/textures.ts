@@ -1,5 +1,5 @@
 import { CanvasSource, Texture } from "pixi.js";
-import { BODY_WIDTH, NOTE_HEIGHT, NOTE_WIDTH } from "./playfield";
+import { BODY_WIDTH, NOTE_WIDTH, type NoteShape } from "./playfield";
 
 /** 고해상도 화면에서도 흐려지지 않게 두 배로 그린다. */
 const SCALE = 2;
@@ -47,11 +47,11 @@ function drawRadial(stops: Stops, radius: number) {
 }
 
 /** 글로우 여백이 사방으로 같아서 텍스처 중심이 곧 노트 중심이다. */
-export function createNoteTexture(color: number) {
+export function createNoteTexture(color: number, { height, radius }: NoteShape) {
   const css = `#${color.toString(16).padStart(6, "0")}`;
-  return drawTexture(NOTE_WIDTH + NOTE_GLOW * 2, NOTE_HEIGHT + NOTE_GLOW * 2, (context) => {
+  return drawTexture(NOTE_WIDTH + NOTE_GLOW * 2, height + NOTE_GLOW * 2, (context) => {
     context.beginPath();
-    context.roundRect(NOTE_GLOW, NOTE_GLOW, NOTE_WIDTH, NOTE_HEIGHT, 3);
+    context.roundRect(NOTE_GLOW, NOTE_GLOW, NOTE_WIDTH, height, radius);
     context.fillStyle = css;
     context.shadowColor = css;
     // shadowBlur는 context.scale의 영향을 받지 않는다.

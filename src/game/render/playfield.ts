@@ -47,7 +47,13 @@ export const STAGE_BLEED = 24;
 export const LANE_WIDTH = STAGE_WIDTH / LANES.length;
 /** 텍스처와 가장자리가 픽셀에 맞도록 정수로 맞춘다. */
 export const NOTE_WIDTH = Math.round(LANE_WIDTH * 0.84);
-export const NOTE_HEIGHT = 18;
+/** 설정에서 고르는 노트 두께. 높이는 짝수로 두어 중심을 맞춘 노트의 위아래가 픽셀에 맞게 한다. */
+export const NOTE_SHAPES = {
+  normal: { height: 18, radius: 3 },
+  thick: { height: 28, radius: 5 },
+} as const;
+export type NoteThickness = keyof typeof NOTE_SHAPES;
+export type NoteShape = (typeof NOTE_SHAPES)[NoteThickness];
 /** 롱노트 몸통의 폭 */
 export const BODY_WIDTH = Math.round(LANE_WIDTH * 0.66);
 /** 판정선 위에 번지는 빛의 폭. 바깥 레인에서도 캔버스 끝에서 잘리지 않는다. */
