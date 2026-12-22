@@ -1,5 +1,5 @@
 import type { GameEvent } from "../engine/engine";
-import { GLOW_WIDTH, JUDGMENT_COLOR, LANES, laneCenterX } from "./playfield";
+import { COLOR, GLOW_WIDTH, JUDGMENT_COLOR, LANES, laneCenterX } from "./playfield";
 import { SpritePool } from "./spritePool";
 import type { EffectTextures } from "./textures";
 
@@ -20,7 +20,7 @@ type BurstKind = Exclude<GameEvent["kind"], "miss">;
 const BURST: Record<BurstKind, BurstStyle> = {
   perfect: {
     sparks: 18,
-    sparkColors: [0xffffff, 0x38e8ff, 0xa5f6ff],
+    sparkColors: [0xffffff, COLOR.cyan, 0xa5f6ff],
     sparkSize: 1,
     sparkSpeed: 1,
     ring: { radius: 70, durationSec: 0.34, alpha: 1, color: JUDGMENT_COLOR.perfect },

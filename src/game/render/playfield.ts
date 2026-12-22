@@ -10,8 +10,8 @@ export const COLOR = {
   /** 키캡을 받치는 기어 데크 */
   deck: 0x0b0c1c,
   text: 0xf4f6ff,
-  cyan: 0x38e8ff,
-  pink: 0xff4d9d,
+  cyan: 0x34c6da,
+  pink: 0xde548e,
   miss: 0xef4444,
   fast: 0x60a5fa,
   slow: 0xfb923c,

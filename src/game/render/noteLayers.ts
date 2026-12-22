@@ -26,6 +26,9 @@ const LOST_COLOR = 0x9aa6c4;
 const LOST_ALPHA = 0.25;
 const BODY_ALPHA = 0.8;
 const HOLD_FLICKER_HZ = 9;
+/** 빔과 롱노트 몸통 위에 더해져 쉽게 하얗게 포화하므로 흰 코어를 더 낮춘다. */
+const HOLD_HALO_ALPHA = 0.75;
+const HOLD_CORE_ALPHA = 0.45;
 
 /** 단타, 롱노트, 마디선, 홀드 글로우. 사이에 다른 층이 끼므로 층을 따로 내놓는다. */
 export class NoteLayers {
@@ -167,10 +170,10 @@ export class NoteLayers {
       if (!hold || hold.graceUntil !== null) continue;
       const x = laneCenterX(hold.lane);
       const flicker = 0.85 + 0.15 * Math.sin(2 * Math.PI * HOLD_FLICKER_HZ * time);
-      const halo = this.holdGlows.take(this.textures.glow, LANES[hold.lane].color, flicker);
+      const halo = this.holdGlows.take(this.textures.glow, LANES[hold.lane].color, flicker * HOLD_HALO_ALPHA);
       halo.setSize(GLOW_WIDTH, 96);
       halo.position.set(x, lineY);
-      const core = this.holdGlows.take(this.textures.glow, 0xffffff, flicker);
+      const core = this.holdGlows.take(this.textures.glow, 0xffffff, flicker * HOLD_CORE_ALPHA);
       core.setSize(LANE_WIDTH, 26);
       core.position.set(x, lineY);
     }

@@ -21,10 +21,15 @@ const KEYCAP_RADIUS = 6;
 /** 키캡 글자의 최대 폭. Num0처럼 긴 이름은 여기에 맞춰 줄인다. */
 const KEYCAP_LABEL_WIDTH = KEYCAP_SIZE - 14;
 const KEYCAP_TRAVEL = 3;
+/** 누른 키캡을 채우는 레인 색의 알파 */
+const KEYCAP_LIGHT_ALPHA = 0.86;
 const BEAM_HEIGHT = 420;
-const BEAM_ALPHA = 0.5;
+const BEAM_ALPHA = 0.41;
 const BEAM_FADE_MS = 140;
 const MISS_FLASH_SEC = 0.28;
+/** 흰 판정선 뒤로 넓게 번지는 빛과, 바로 위아래에 붙는 띠의 알파 */
+const LINE_GLOW_ALPHA = 0.42;
+const LINE_HALO_ALPHA = 0.46;
 const DECK_RADIUS = 8;
 /** 키캡 아래 띠에 적는 기어 이름과 배속의 중심 */
 const DECK_LABEL_Y = DECK_BOTTOM - 11;
@@ -62,11 +67,16 @@ export class Gear {
       return { rise, edge };
     });
 
-    const glow = new Sprite({ texture: this.textures.band, tint: COLOR.cyan, anchor: 0.5, alpha: 0.5 });
+    const glow = new Sprite({
+      texture: this.textures.band,
+      tint: COLOR.cyan,
+      anchor: 0.5,
+      alpha: LINE_GLOW_ALPHA,
+    });
     glow.blendMode = "add";
     glow.setSize(STAGE_WIDTH, 48);
     const halo = createRect(COLOR.cyan, STAGE_WIDTH, JUDGE_LINE_HEIGHT + 4);
-    halo.alpha = 0.55;
+    halo.alpha = LINE_HALO_ALPHA;
     const line = createRect(0xffffff, STAGE_WIDTH, JUDGE_LINE_HEIGHT);
     for (const part of [glow, halo, line]) part.x = STAGE_WIDTH / 2;
 
@@ -123,7 +133,7 @@ export class Gear {
 
       const keycap = this.keycaps[lane];
       keycap.body.y = KEYCAP_Y + KEYCAP_TRAVEL * light;
-      keycap.light.alpha = light;
+      keycap.light.alpha = light * KEYCAP_LIGHT_ALPHA;
       keycap.label.tint = light > 0.5 ? COLOR.lane : COLOR.text;
     }
   }
