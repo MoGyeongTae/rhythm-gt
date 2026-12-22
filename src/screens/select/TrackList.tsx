@@ -1,10 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
-import { DialogButton } from "../../components/ui/DialogButton";
 import { useGameStore, useSelection } from "../../store/gameStore";
 import { useLibraryStore } from "../../store/libraryStore";
 import { formatIndex, formatTime } from "../../utils/format";
 import { revealInside } from "../../utils/scroll";
-import { DeleteSongDialog } from "./DeleteSongDialog";
 
 export function TrackList() {
   const songs = useLibraryStore((state) => state.songs);
@@ -48,16 +46,6 @@ export function TrackList() {
             <span>{Math.round(item.bpm)} BPM</span>
             <span>{formatTime(item.durationSec)}</span>
           </button>
-          {item.imported && (
-            <DialogButton
-              className="track-delete"
-              label={`${item.title} 삭제`}
-              disabled={isLoading}
-              dialog={(onClose) => <DeleteSongDialog song={item} onClose={onClose} />}
-            >
-              삭제
-            </DialogButton>
-          )}
         </li>
       ))}
     </ol>
