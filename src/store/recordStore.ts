@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { Chart, Song } from "../charts/types";
 import type { SessionResult } from "../game/engine/engine";
-import type { ClearMark } from "../game/engine/scoring";
+import { calcRank, type ClearMark } from "../game/engine/scoring";
 import { readJson, writeJson } from "../utils/storage";
 
 const STORAGE_KEY = "rhythm-gt:records:v1";
@@ -34,6 +34,12 @@ type RecordState = {
  */
 export function recordKey(song: Song, { id, version }: Chart) {
   return version === 1 ? `${song.id}:${id}` : `${song.id}:${id}:v${version}`;
+}
+
+/** 최고 기록의 랭크. 마크가 있으면 함께 적는다. */
+export function formatBestRank({ accuracy, mark }: BestRecord) {
+  const rank = calcRank(accuracy, mark);
+  return mark ? `${rank} · ${mark}` : rank;
 }
 
 /** 마크가 없거나 잘못됐으면 마크 없음으로 본다. 다른 항목에서 추측하지 않는다. */

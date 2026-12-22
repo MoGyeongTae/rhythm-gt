@@ -456,11 +456,16 @@
   fill: var(--accent);
 }
 
+/* 탭이나 셀렉터를 담는다. 드롭다운과 보이지 않는 측정용 탭이 이 상자를 기준으로 놓인다. */
+.difficulty {
+  position: relative;
+  margin-top: 20px;
+}
+
 /* 테두리에 버튼을 겹치면 스크롤 상자가 밑줄을 자르므로, 아래 선을 안쪽 그림자로 그리고 그 위에 겹친다. */
 .tabs {
   display: flex;
   gap: 24px;
-  margin-top: 20px;
   overflow-x: auto;
   box-shadow: inset 0 -1px var(--hairline);
   scrollbar-width: none;
@@ -486,6 +491,157 @@
 .tabs button[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--text);
+}
+
+/* 보이는 탭과 같은 폭으로 그려 한 줄에 들어가는지 잰다. 높이가 없어 아래를 밀지 않는다. */
+.tabs-measure {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 탭 한 줄과 같은 높이로 두어 아래의 정보와 시작 버튼이 크게 움직이지 않는다. */
+.picker-bar {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  height: 44px;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+}
+
+.picker-step {
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+  text-align: center;
+  transition: color 120ms;
+}
+
+.picker-step:hover:enabled {
+  color: var(--text);
+}
+
+.picker-step:disabled {
+  color: var(--hairline);
+}
+
+.picker-current {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-inline: 1px solid var(--hairline);
+  white-space: nowrap;
+  transition: background-color 120ms;
+}
+
+.picker-current:hover:enabled,
+.picker-current[aria-expanded="true"] {
+  background: var(--badge);
+}
+
+.picker-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.picker-level {
+  flex: none;
+}
+
+.picker-count {
+  flex: none;
+  margin-left: auto;
+  padding-left: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.picker-caret {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.picker-step:focus-visible,
+.picker-current:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 열리면 늘 목록에 포커스가 있고 지금 행은 배경으로 보이므로, 외곽선 대신 테두리만 밝힌다. */
+.picker-list:focus-visible {
+  border-color: var(--muted);
+  outline: none;
+}
+
+/* 패널 위에 겹쳐 띄워 시작 버튼을 밀지 않는다. 높이는 열 때 화면에 남은 자리로 정한다. */
+.picker-list {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 4px 0;
+  overflow: hidden auto;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  list-style: none;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--hairline) transparent;
+  scrollbar-width: thin;
+}
+
+.picker-list[data-side="below"] {
+  top: calc(100% + 4px);
+}
+
+.picker-list[data-side="above"] {
+  bottom: calc(100% + 4px);
+}
+
+.picker-option {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 12px 10px 14px;
+  border-left: 2px solid transparent;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.picker-option[data-active] {
+  background: var(--badge);
+  color: var(--text);
+}
+
+.picker-option[aria-selected="true"] {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.picker-option-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.picker-option-name span {
+  font-weight: 400;
+}
+
+.picker-option-best {
+  flex: none;
+  font-size: 13px;
 }
 
 .select-error {
