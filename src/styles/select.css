@@ -284,7 +284,7 @@
 }
 
 /* 좁으면 슬라이더는 두 칸으로 돌아가 볼륨이 다음 줄로 내려가고, 토글은 세 칸을 유지한다. */
-@container (max-width: 580px) {
+@container (max-width: 520px) {
   .settings {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
