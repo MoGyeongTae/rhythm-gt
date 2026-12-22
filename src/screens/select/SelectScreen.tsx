@@ -4,10 +4,9 @@ import { controller } from "../../game/controller";
 import { useKeyDown } from "../../hooks/useKeyDown";
 import { useGameStore } from "../../store/gameStore";
 import { loadPlayScreen } from "../play/loadPlayScreen";
-import { CalibrationDialog } from "./CalibrationDialog";
 import { ImportPanel } from "./ImportPanel";
-import { KeyBindingSetting } from "./KeyBindingSetting";
-import { SettingsPanel } from "./SettingsPanel";
+import { SettingsDialog } from "./SettingsDialog";
+import { SettingsSummary } from "./SettingsSummary";
 import { SongDetail } from "./SongDetail";
 import { TrackList } from "./TrackList";
 import { usePreview } from "./usePreview";
@@ -37,25 +36,21 @@ export function SelectScreen() {
     },
   });
 
+  const settingsDialog = (onClose: () => void) => (
+    <SettingsDialog onClose={onClose} onCalibratingChange={setIsCalibrating} />
+  );
+
   return (
     <main className="select">
       <section className="select-list" aria-label="곡 목록">
-        <ImportPanel />
+        <ImportPanel>
+          <DialogButton className="head-button" disabled={isLoading} dialog={settingsDialog}>
+            설정
+          </DialogButton>
+        </ImportPanel>
         <TrackList />
-        <SettingsPanel />
-        <div className="select-foot">
-          <div className="select-actions">
-            <KeyBindingSetting disabled={isLoading} />
-            <DialogButton
-              disabled={isLoading}
-              dialog={(onClose) => <CalibrationDialog onClose={onClose} />}
-              onOpenChange={setIsCalibrating}
-            >
-              싱크 보정
-            </DialogButton>
-          </div>
-          <p>↑ ↓ 곡 선택&emsp;← → 난이도&emsp;Enter 시작</p>
-        </div>
+        <p className="select-keys">↑ ↓ 곡 선택&emsp;← → 난이도&emsp;Enter 시작</p>
+        <SettingsSummary disabled={isLoading} dialog={settingsDialog} />
       </section>
 
       <SongDetail onStart={start} />

@@ -1,12 +1,12 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { importFiles } from "../../library/library";
 import { useGameStore } from "../../store/gameStore";
 import { useImportStore } from "../../store/importStore";
 import { useLibraryStore } from "../../store/libraryStore";
 import { formatMegabytes } from "../../utils/format";
 
-/** 제목 줄의 곡 추가 버튼과, 목록 사이의 빈 줄에 보이는 진행과 결과 */
-export function ImportPanel() {
+/** 제목 줄의 곡 추가 버튼과, 목록 사이의 빈 줄에 보이는 진행과 결과. children은 제목 줄 끝에 놓는다. */
+export function ImportPanel({ children }: { children: ReactNode }) {
   const songs = useLibraryStore((state) => state.songs);
   const isLoading = useGameStore((state) => state.isLoading);
   const { progress, message, dismiss } = useImportStore();
@@ -26,7 +26,7 @@ export function ImportPanel() {
         )}
         <button
           type="button"
-          className="import-button"
+          className="head-button"
           data-own-enter
           disabled={progress !== null || isLoading}
           onClick={() => inputRef.current?.click()}
@@ -49,6 +49,7 @@ export function ImportPanel() {
             void importFiles(files);
           }}
         />
+        {children}
       </header>
 
       <div className="import-status">

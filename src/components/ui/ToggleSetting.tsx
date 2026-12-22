@@ -7,7 +7,7 @@ type ToggleSettingProps = {
   onChange: (checked: boolean) => void;
 };
 
-/** Space와 Enter로 켜고 끈다. 포커스가 있는 동안 화면 단축키는 useKeyDown이 비켜 준다. */
+/** Space와 Enter로 켜고 끈다. */
 export function ToggleSetting({ label, hint, checked, onChange }: ToggleSettingProps) {
   const id = useId();
   return (
@@ -25,8 +25,6 @@ export function ToggleSetting({ label, hint, checked, onChange }: ToggleSettingP
         onKeyDown={(event) => {
           if (event.repeat) event.preventDefault();
         }}
-        // 마우스로 바꾼 뒤에는 단축키가 다시 곡 선택으로 가도록 포커스를 놓는다.
-        onPointerUp={(event) => event.currentTarget.blur()}
       >
         {checked ? "ON" : "OFF"}
       </button>

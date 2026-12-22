@@ -184,7 +184,8 @@ function Picker({ song, chart }: Props) {
     }
   });
 
-  const onPointerDown = useEffectEvent((event: PointerEvent) => {
+  /** 바깥을 누르거나, 대화상자가 열려 포커스가 바깥으로 옮겨 가면 접는다. */
+  const onOutside = useEffectEvent((event: Event) => {
     if (event.target instanceof Node && rootRef.current?.contains(event.target)) return;
     close(false);
   });
@@ -192,12 +193,14 @@ function Picker({ song, chart }: Props) {
   useEffect(() => {
     if (!isOpen) return;
     const keyListener = (event: KeyboardEvent) => onKeyDown(event);
-    const pointerListener = (event: PointerEvent) => onPointerDown(event);
+    const outsideListener = (event: Event) => onOutside(event);
     window.addEventListener("keydown", keyListener, true);
-    window.addEventListener("pointerdown", pointerListener, true);
+    window.addEventListener("pointerdown", outsideListener, true);
+    window.addEventListener("focusin", outsideListener, true);
     return () => {
       window.removeEventListener("keydown", keyListener, true);
-      window.removeEventListener("pointerdown", pointerListener, true);
+      window.removeEventListener("pointerdown", outsideListener, true);
+      window.removeEventListener("focusin", outsideListener, true);
     };
   }, [isOpen]);
 
