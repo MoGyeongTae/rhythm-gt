@@ -59,18 +59,25 @@ export const DECK_BOTTOM = 128;
 /** 판정선을 지난 노트가 흐려지는 거리 */
 export const PAST_FADE_DISTANCE = 132;
 
-/** 기어 데크 아래 여백. 화면 높이에 비례하되 너무 작거나 크지 않게 묶는다. play.css의 하단 여백과 같은 식이다. */
-export function deckMargin(stageHeight: number) {
-  return Math.round(Math.min(140, Math.max(48, stageHeight * 0.115)));
+/** 기어 데크 아래에 언제나 남기는 여백 */
+const MIN_DECK_MARGIN = 24;
+/** 콤보와 카운트다운, 판정 문구가 판정선 위에 겹치지 않고 들어가는 가장 짧은 레인 */
+const MIN_JUDGE_LINE_Y = 320;
+
+/** 판정선 중앙의 y. 설정한 비율을 따르되, 화면이 낮으면 데크가 바닥을 넘지 않는 것을 가장 먼저 지킨다. */
+export function judgeLineY(stageHeight: number, percent: number) {
+  const lowest = stageHeight - MIN_DECK_MARGIN - DECK_BOTTOM;
+  return Math.min(lowest, Math.max(MIN_JUDGE_LINE_Y, Math.round((stageHeight * percent) / 100)));
 }
 
-export function judgeLineY(stageHeight: number) {
-  return stageHeight - deckMargin(stageHeight) - DECK_BOTTOM;
+/** 기어 데크 아래 여백. 옆 패널의 아래 끝도 이 값으로 데크 하단에 맞춘다. */
+export function deckMargin(stageHeight: number, percent: number) {
+  return stageHeight - judgeLineY(stageHeight, percent) - DECK_BOTTOM;
 }
 
 /**
  * 배속 1.0x에서 노트가 BASE_TRAVEL_SEC 동안 움직이는 거리는 화면 높이에서 이 값을 뺀 길이다.
- * 판정선을 올리기 전의 레인 길이와 같아서, 같은 배속이면 화면 높이마다 예전과 같은 px/s로 내려온다.
+ * 판정선 위치와 상관없으므로, 같은 배속이면 판정선을 옮겨도 노트 간격과 px/s가 그대로다.
  * 레인이 짧아진 만큼 노트가 보이는 시간만 줄어든다.
  */
 const SCROLL_DISTANCE_INSET = 132;

@@ -4,7 +4,7 @@ import { ToggleSetting } from "../../components/ui/ToggleSetting";
 import { VolumeSetting } from "../../components/ui/VolumeSetting";
 import { formatLaneKeys } from "../../game/engine/laneKeys";
 import { useModalDialog } from "../../hooks/useModalDialog";
-import { OFFSET, SPEED, useSettingsStore } from "../../store/settingsStore";
+import { JUDGE_LINE, OFFSET, SPEED, useSettingsStore } from "../../store/settingsStore";
 import { formatOffset, formatSpeed } from "../../utils/format";
 import { CalibrationDialog } from "./CalibrationDialog";
 import { KeyBindingDialog } from "./KeyBindingDialog";
@@ -50,12 +50,14 @@ function SettingsForm({ returnedFrom, onOpen, onClose }: SettingsFormProps) {
   const {
     speed,
     offsetMs,
+    judgeLinePercent,
     hitSound,
     showFastSlow,
     previewAudio,
     laneKeys,
     setSpeed,
     setOffset,
+    setJudgeLinePercent,
     setHitSound,
     setShowFastSlow,
     setPreviewAudio,
@@ -104,6 +106,16 @@ function SettingsForm({ returnedFrom, onOpen, onClose }: SettingsFormProps) {
             max={OFFSET.max}
             step={OFFSET.step}
             onChange={setOffset}
+          />
+          <RangeSetting
+            label="판정선 위치"
+            hint="낮을수록 레인이 짧아지고 판정선이 올라갑니다"
+            display={`${judgeLinePercent}%`}
+            value={judgeLinePercent}
+            min={JUDGE_LINE.min}
+            max={JUDGE_LINE.max}
+            step={JUDGE_LINE.step}
+            onChange={setJudgeLinePercent}
           />
           <div className="settings-actions">
             <button
