@@ -39,10 +39,13 @@
 }
 
 .play-side {
+  /* 아래 끝을 기어 데크 하단에 맞춘다. playfield.ts의 deckMargin과 같은 식이다. */
+  --deck-margin: clamp(48px, 11.5dvh, 140px);
+
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 56px;
+  padding: 56px 56px var(--deck-margin);
 }
 
 .play-info {
@@ -166,7 +169,7 @@
 
 @media (max-width: 1080px) {
   .play-side {
-    padding: 40px 24px;
+    padding: 40px 24px var(--deck-margin);
   }
 
   .play-score .score {

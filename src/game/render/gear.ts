@@ -4,10 +4,11 @@ import { controller } from "../controller";
 import { formatKeyCode } from "../engine/laneKeys";
 import {
   COLOR,
+  DECK_BOTTOM,
+  DECK_TOP,
   JUDGE_LINE_HEIGHT,
   KEYCAP_SIZE,
   KEYCAP_Y,
-  KEY_AREA_HEIGHT,
   LANES,
   LANE_WIDTH,
   NOTE_HEIGHT,
@@ -28,11 +29,16 @@ const BEAM_FADE_MS = 140;
 const RECOIL_MS = 130;
 const RECOIL_SCALE = 0.07;
 const MISS_FLASH_SEC = 0.28;
+const DECK_RADIUS = 8;
+/** 키캡 아래 띠에 적는 기어 이름과 배속의 중심 */
+const DECK_LABEL_Y = DECK_BOTTOM - 11;
+const DECK_LABEL_INSET = 14;
+const DECK_LABEL_ALPHA = 0.45;
 
-/** 리셉터, 키캡, 키 빔, 판정선, 미스 플래시. 노트 위아래로 나뉘어 그려지므로 층을 따로 내놓는다. */
+/** 리셉터, 키캡, 기어 데크, 키 빔, 판정선, 미스 플래시. 노트 위아래로 나뉘어 그려지므로 층을 따로 내놓는다. */
 export class Gear {
   readonly beams: Sprite[];
-  /** 리셉터, 키캡 */
+  /** 리셉터, 키캡, 기어 데크 */
   readonly keyArea = new Container();
   /** 노트 위에 그리는 판정선 */
   readonly judgeLine = new Container();
@@ -51,7 +57,7 @@ export class Gear {
       return beam;
     });
     this.receptors = LANES.map(({ lane, color }) => this.createReceptor(laneCenterX(lane), color));
-    const { laneKeys } = useSettingsStore.getState();
+    const { laneKeys, speed } = useSettingsStore.getState();
     this.keycaps = LANES.map(({ lane, color }) =>
       this.createKeycap(laneCenterX(lane), color, formatKeyCode(laneKeys[lane])),
     );
@@ -71,7 +77,8 @@ export class Gear {
     for (const part of [glow, halo, line]) part.x = STAGE_WIDTH / 2;
 
     this.keyArea.addChild(
-      new Graphics().rect(0, 0, STAGE_WIDTH, KEY_AREA_HEIGHT).fill(COLOR.background),
+      new Graphics().rect(0, 0, STAGE_WIDTH, DECK_TOP).fill(COLOR.background),
+      ...createDeck(speed),
       ...this.keycaps.map(({ body }) => body),
       glow,
       ...this.receptors.map(({ body }) => body),
@@ -160,4 +167,42 @@ export class Gear {
       edge.alpha = alphas[lane];
     });
   }
+}
+
+/** 키캡을 받치는 판. 상단 구분선과 테두리, 아래 모서리만 둥근 모양, 옅은 그림자만 두고 꾸밈은 줄인다. */
+function createDeck(speed: number) {
+  const height = DECK_BOTTOM - DECK_TOP;
+  const shadow = new Graphics();
+  for (let i = 1; i <= 3; i += 1) {
+    shadow.roundRect(0, DECK_TOP, STAGE_WIDTH, height + i * 2, DECK_RADIUS + i).fill({ color: 0x000000, alpha: 0.14 });
+  }
+  const panel = new Graphics()
+    .moveTo(0, DECK_TOP)
+    .lineTo(STAGE_WIDTH, DECK_TOP)
+    .lineTo(STAGE_WIDTH, DECK_BOTTOM - DECK_RADIUS)
+    .arcTo(STAGE_WIDTH, DECK_BOTTOM, STAGE_WIDTH - DECK_RADIUS, DECK_BOTTOM, DECK_RADIUS)
+    .lineTo(DECK_RADIUS, DECK_BOTTOM)
+    .arcTo(0, DECK_BOTTOM, 0, DECK_BOTTOM - DECK_RADIUS, DECK_RADIUS)
+    .closePath()
+    .fill(COLOR.deck)
+    .stroke({ width: 1, color: COLOR.line, alpha: 0.16, alignment: 1 })
+    .rect(0, DECK_TOP, STAGE_WIDTH, 1)
+    .fill({ color: COLOR.line, alpha: 0.32 });
+
+  const name = createText("4K GEAR", 10, COLOR.line);
+  name.anchor.set(0, 0.5);
+  name.position.set(DECK_LABEL_INSET, DECK_LABEL_Y);
+  const speedLabel = createText(`${speed.toFixed(2)}x`, 10, COLOR.line);
+  speedLabel.anchor.set(1, 0.5);
+  speedLabel.position.set(STAGE_WIDTH - DECK_LABEL_INSET, DECK_LABEL_Y);
+  for (const label of [name, speedLabel]) {
+    label.style.letterSpacing = 1.5;
+    label.alpha = DECK_LABEL_ALPHA;
+  }
+  const accentStart = DECK_LABEL_INSET + name.width + 12;
+  const accentEnd = STAGE_WIDTH - DECK_LABEL_INSET - speedLabel.width - 12;
+  const accent = new Graphics()
+    .rect(accentStart, DECK_LABEL_Y, accentEnd - accentStart, 1)
+    .fill({ color: COLOR.cyan, alpha: 0.2 });
+  return [shadow, panel, accent, name, speedLabel];
 }
