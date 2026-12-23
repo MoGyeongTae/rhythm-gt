@@ -3,6 +3,7 @@ import type { Song } from "../../charts/types";
 import { useModalDialog } from "../../hooks/useModalDialog";
 import { LibraryError } from "../../library/errors";
 import { deleteImportedSong } from "../../library/library";
+import { focusSelectedTrack } from "./favoriteActions";
 
 /**
  * 연 뒤에 등록이 끝나거나 삭제가 되어 고른 곡이 바뀌어도, 열 때의 곡을 끝까지 가리킨다.
@@ -24,8 +25,7 @@ export function DeleteSongDialog({ song: initialSong, onClose }: { song: Song; o
   // 모달이 사라진 뒤에야 목록에 포커스를 줄 수 있다. 다음 곡이 내장 곡이면 여는 버튼과 함께 사라지므로 여기서 처리한다.
   useEffect(
     () => () => {
-      if (!isDeletedRef.current) return;
-      document.querySelector<HTMLElement>('.track[aria-current="true"]')?.focus({ preventScroll: true });
+      if (isDeletedRef.current) focusSelectedTrack();
     },
     [],
   );

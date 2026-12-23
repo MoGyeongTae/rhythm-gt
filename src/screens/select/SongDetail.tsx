@@ -8,12 +8,34 @@ import { DeleteSongDialog } from "./DeleteSongDialog";
 import { DifficultySelect } from "./DifficultySelect";
 import { Jacket } from "./Jacket";
 
+/** 보이는 곡이 없을 때. 곡이 있을 때와 같은 틀을 써서 패널 높이가 바뀌지 않는다. */
+function EmptyDetail() {
+  return (
+    <section className="select-detail" aria-label="선택한 곡">
+      <p className="jacket jacket-empty">선택한 곡이 없습니다</p>
+      <div className="difficulty difficulty-empty" />
+      <dl className="facts">
+        {["노트 수", "최고 정확도", "최고 랭크"].map((name) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>–</dd>
+          </div>
+        ))}
+      </dl>
+      <button type="button" className="button button-primary" disabled>
+        START PLAY (Enter)
+      </button>
+      <div className="detail-foot" />
+    </section>
+  );
+}
+
 export function SongDetail({ onStart }: { onStart: () => void }) {
   const { song, chart } = useSelection();
   const { isLoading, error } = useGameStore();
   const records = useRecordStore((state) => state.records);
 
-  if (!song) return null;
+  if (!song) return <EmptyDetail />;
   const best = chart && records[recordKey(song, chart)];
 
   return (

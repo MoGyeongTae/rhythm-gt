@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { DialogButton } from "../../components/ui/DialogButton";
 import { controller } from "../../game/controller";
 import { useKeyDown } from "../../hooks/useKeyDown";
-import { useGameStore } from "../../store/gameStore";
+import { getSelection, useGameStore } from "../../store/gameStore";
 import { loadPlayScreen } from "../play/loadPlayScreen";
+import { toggleFavorite } from "./favoriteActions";
 import { ImportPanel } from "./ImportPanel";
 import { SettingsDialog } from "./SettingsDialog";
 import { SettingsSummary } from "./SettingsSummary";
 import { SongDetail } from "./SongDetail";
+import { SongFilterTabs } from "./SongFilterTabs";
 import { TrackList } from "./TrackList";
 import { usePreview } from "./usePreview";
 
@@ -31,6 +33,10 @@ export function SelectScreen() {
     ArrowRight: () => moveChart(1),
     Enter: start,
     NumpadEnter: start,
+    KeyF: () => {
+      const { song } = getSelection();
+      if (song) toggleFavorite(song.id);
+    },
     Escape: () => {
       if (isLoading) controller.exit();
     },
@@ -48,8 +54,9 @@ export function SelectScreen() {
             설정
           </DialogButton>
         </ImportPanel>
+        <SongFilterTabs />
         <TrackList />
-        <p className="select-keys">↑ ↓ 곡 선택&emsp;← → 난이도&emsp;Enter 시작</p>
+        <p className="select-keys">↑ ↓ 곡 선택&emsp;← → 난이도&emsp;Enter 시작&emsp;F 즐겨찾기</p>
         <SettingsSummary disabled={isLoading} dialog={settingsDialog} />
       </section>
 
