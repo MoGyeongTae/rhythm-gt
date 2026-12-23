@@ -6,6 +6,7 @@ import { useImportStore } from "../store/importStore";
 import { useLibraryStore } from "../store/libraryStore";
 import { useRecordStore } from "../store/recordStore";
 import { LibraryError, SongMissingError } from "./errors";
+import { requestPersistence } from "./persistence";
 import {
   assertWritable,
   deleteSong,
@@ -112,6 +113,8 @@ async function importFile(file: File, onStep: (step: string) => void): Promise<s
   const { record, skipped } = await importOsz(file, onStep);
   onStep("저장하는 중");
   await saveSong(record);
+  // 권한을 묻는 브라우저가 있으므로 답을 기다리지 않는다.
+  void requestPersistence();
   const { song } = record;
   useLibraryStore.setState(({ songs }) => ({ songs: [...songs, toSong(song)] }));
 
