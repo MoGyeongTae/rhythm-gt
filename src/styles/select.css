@@ -132,18 +132,18 @@
  */
 .tracks {
   --row-height: 88px;
+  --star-width: 48px;
   display: flex;
   flex: 1 1 0px;
   flex-direction: column;
   min-height: 0;
   overflow: hidden auto;
-  border-top: 1px solid var(--hairline);
   overscroll-behavior: contain;
   scrollbar-color: var(--hairline) transparent;
   scrollbar-width: thin;
 }
 
-/* 여섯 곡부터는 줄을 낮춰 한 화면에 일곱 곡이 보이게 한다. */
+/* 여섯 곡부터는 줄을 낮춰 한 화면에 여섯 곡 남짓 보이게 한다. */
 .tracks:has(> :nth-child(6)) {
   --row-height: 66px;
 }
@@ -154,6 +154,7 @@
   align-items: center;
   width: 100%;
   height: 100%;
+  padding-right: var(--star-width);
   border-bottom: 1px solid var(--hairline);
   color: var(--muted);
   transition: color 120ms, border-color 120ms;
@@ -165,8 +166,59 @@
 
 /* 곡이 적으면 남는 자리를 나눠 가지되 늘어져 보이지 않을 만큼만 높아진다. */
 .track-row {
+  position: relative;
   flex: 1 0 var(--row-height);
   max-height: 112px;
+}
+
+/* 줄 전체를 덮는 .track 위에 겹친다. 밑줄은 .track이 그리므로 1px 띄운다. */
+.track-star {
+  position: absolute;
+  inset: 0 0 1px auto;
+  width: var(--star-width);
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+  opacity: 0.5;
+  transition: color 120ms, opacity 120ms;
+}
+
+.track-row:hover .track-star:enabled,
+.track[aria-current="true"] + .track-star,
+.track:focus-visible + .track-star,
+.track-star:focus-visible,
+.track-star[aria-pressed="true"] {
+  color: var(--text);
+  opacity: 1;
+}
+
+.track-star:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 목록과 같은 자리를 차지해 위아래가 움직이지 않는다. */
+.tracks-empty {
+  display: flex;
+  flex: 1 1 0px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--hairline);
+  text-align: center;
+}
+
+.tracks-empty p {
+  margin: 4px 0 20px;
+  color: var(--muted);
+  font-size: 13px;
+  word-break: keep-all;
+}
+
+.tracks-empty .head-button {
+  margin-block: 0;
 }
 
 .track-name {
@@ -560,6 +612,14 @@
   object-fit: cover;
 }
 
+.jacket-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .jacket-line {
   fill: none;
   stroke: var(--text);
@@ -582,6 +642,12 @@
 .difficulty {
   position: relative;
   margin-top: 20px;
+}
+
+/* 탭 한 줄과 같은 높이 */
+.difficulty-empty {
+  height: calc(1.5em + 22px);
+  box-shadow: inset 0 -1px var(--hairline);
 }
 
 /* 테두리에 버튼을 겹치면 스크롤 상자가 밑줄을 자르므로, 아래 선을 안쪽 그림자로 그리고 그 위에 겹친다. */
@@ -828,8 +894,14 @@
   .tracks,
   .tracks:has(> :nth-child(6)) {
     --row-height: 60px;
+    --star-width: 40px;
     flex: none;
     max-height: 332px;
+  }
+
+  .tracks-empty {
+    flex: none;
+    min-height: 240px;
   }
 
   .track {

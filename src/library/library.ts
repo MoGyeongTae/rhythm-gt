@@ -1,7 +1,8 @@
 import type { Song } from "../charts/types";
 import { SONGS } from "../charts/catalog";
 import { controller } from "../game/controller";
-import { getSelection, useGameStore } from "../store/gameStore";
+import { useFavoriteStore } from "../store/favoriteStore";
+import { getNeighbor, getSelection, getVisibleSongs, useGameStore } from "../store/gameStore";
 import { useImportStore } from "../store/importStore";
 import { useLibraryStore } from "../store/libraryStore";
 import { useRecordStore } from "../store/recordStore";
@@ -62,17 +63,17 @@ async function dropIfMissing<T>(songId: string, item: Promise<T>): Promise<T> {
   }
 }
 
-/** 목록과 기록, 음원 캐시에서 뺀다. 고른 곡이면 다음 곡으로, 마지막 곡이면 앞 곡으로 옮긴다. */
+/** 목록과 기록, 즐겨찾기, 음원 캐시에서 뺀다. 고른 곡이면 지금 탭의 이웃한 곡으로 옮긴다. */
 function removeFromApp(songId: string) {
   const { songs } = useLibraryStore.getState();
-  const index = songs.findIndex(({ id }) => id === songId);
-  if (index === -1) return false;
+  if (!songs.some(({ id }) => id === songId)) return false;
   if (getSelection().song?.id === songId) {
-    const next = songs[index + 1] ?? songs[index - 1];
+    const next = getNeighbor(getVisibleSongs(), songId) ?? getNeighbor(songs, songId);
     useGameStore.setState({ songId: next?.id ?? null, chartId: next?.charts.at(0)?.id ?? null, error: null });
   }
   useLibraryStore.setState({ songs: songs.filter(({ id }) => id !== songId) });
   useRecordStore.getState().removeSong(songId);
+  useFavoriteStore.getState().removeSong(songId);
   controller.forgetSong(songId);
   return true;
 }
@@ -94,10 +95,11 @@ export function loadStoredSongs() {
   return loading;
 }
 
-/** 플레이하거나 시작을 기다리는 중이면 선택을 건드리지 않는다. 옮겼으면 true. */
+/** 새 곡이 보이도록 전체 탭에서 고른다. 플레이하거나 시작을 기다리는 중이면 건드리지 않는다. 옮겼으면 true. */
 function selectIfIdle(songId: string) {
-  const { screen, isLoading, selectSong } = useGameStore.getState();
+  const { screen, isLoading, setSongFilter, selectSong } = useGameStore.getState();
   if (screen !== "select" || isLoading) return false;
+  setSongFilter("all");
   selectSong(songId);
   return true;
 }
