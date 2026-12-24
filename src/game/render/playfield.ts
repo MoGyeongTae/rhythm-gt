@@ -40,9 +40,9 @@ export const LANES: ReadonlyArray<{ lane: Lane; color: number }> = [
   { lane: 3, color: COLOR.cyan },
 ];
 
-/** 스테이지 폭은 여기서만 정한다. 바꾸면 play.css의 화면 폭 분기점도 같은 만큼 옮긴다. */
+/** 스테이지 폭은 여기서만 정한다. 바꾸면 play.css의 화면 폭 분기점 세 개도 같은 만큼 옮긴다. */
 export const STAGE_WIDTH = 448;
-/** 바깥 레인의 이펙트가 잘리지 않도록 캔버스를 좌우로 더 넓힌 폭. 옆 패널의 최소 여백(24px)을 넘지 않는다. */
+/** 바깥 레인의 이펙트가 잘리지 않도록 캔버스를 좌우로 더 넓힌 폭. 옆 패널의 최소 여백(24px)과 레인을 좌우로 옮길 때의 바깥 여백(48px)을 넘지 않는다. */
 export const STAGE_BLEED = 24;
 export const LANE_WIDTH = STAGE_WIDTH / LANES.length;
 /** 텍스처와 가장자리가 픽셀에 맞도록 정수로 맞춘다. */

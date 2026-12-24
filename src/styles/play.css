@@ -211,7 +211,7 @@
   opacity: 0.7;
 }
 
-/* 아래 두 분기점은 스테이지 폭(playfield.ts의 STAGE_WIDTH, 448px)을 뺀 옆 패널의 폭으로 정했다. */
+/* 아래 세 분기점은 스테이지 폭(playfield.ts의 STAGE_WIDTH, 448px)을 뺀 옆 패널의 폭으로 정했다. */
 @media (max-width: 1128px) {
   .play-side {
     padding: 40px 24px var(--deck-margin);
@@ -231,5 +231,79 @@
 
   .play-side {
     display: none;
+  }
+}
+
+/*
+ * 레인을 왼쪽이나 오른쪽에 두면 HUD를 모두 반대편으로 모은다. 곡 정보는 기어 옆, 점수는 화면 바깥쪽 끝에 두고 사이를 비운다.
+ * 분기점은 바깥 여백 48 + 스테이지 448 + 간격 32 + 곡 정보 168 + 간격 32 + 점수 168 + 바깥 여백 48이다.
+ * 이보다 좁으면 이 규칙이 모두 빠져 가운데 배치가 된다.
+ */
+@media (min-width: 944px) {
+  .play:not([data-lane="center"]) {
+    --lane-inset: 48px;
+    --info-gap: 32px;
+    --score-width: 168px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-inline: var(--lane-inset);
+  }
+
+  .play:not([data-lane="center"]) .play-info {
+    padding-inline: var(--info-gap);
+  }
+
+  .play:not([data-lane="center"]) .play-score {
+    width: var(--score-width);
+    padding-inline: 0;
+  }
+
+  .play:not([data-lane="center"]) .judgments {
+    width: 168px;
+  }
+
+  /* 제목이 길어도 조작 힌트까지 내려오지 않게 한다. 오른쪽 정렬이면 줄임표가 줄 끝 밖으로
+     밀려나므로, 줄임표와 글자 그림자가 잘리지도 기어에 닿지도 않게 안쪽 여백을 간격의 최솟값만큼 둔다. */
+  .play:not([data-lane="center"]) .play-info h1 {
+    display: -webkit-box;
+    overflow: hidden;
+    max-width: 624px;
+    margin-inline: -32px;
+    padding-inline: 32px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .play[data-lane="left"] .play-stage {
+    order: -1;
+  }
+
+  .play[data-lane="left"] .play-info {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .play[data-lane="left"] .shortcuts button {
+    text-align: left;
+  }
+
+  .play[data-lane="left"] .play-score {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .play[data-lane="right"] .play-stage {
+    order: 1;
+  }
+
+  .play[data-lane="right"] .play-score {
+    order: -1;
+  }
+}
+
+@media (min-width: 1129px) {
+  .play:not([data-lane="center"]) {
+    --lane-inset: 72px;
+    --info-gap: 56px;
+    --score-width: 240px;
   }
 }
