@@ -10,6 +10,8 @@ export const OFFSET = { min: -100, max: 100, step: 10, initial: 0 } as const;
 /** 화면 위에서 판정선까지의 거리(화면 높이의 %) */
 export const JUDGE_LINE = { min: 58, max: 80, step: 1, initial: 70 } as const;
 export const VOLUME = { min: 0, max: 100, step: 5, initial: 80 } as const;
+/** 플레이 배경 이미지를 덮는 어둡기(%). 최댓값이면 배경 이미지를 끈다. */
+export const BACKGROUND_DIM = { min: 50, max: 100, step: 5, initial: 75 } as const;
 
 type Range = { min: number; max: number; step: number; initial: number };
 
@@ -31,6 +33,8 @@ type Settings = {
   /** 모든 소리에 곱하는 음량(%). 음소거해도 그대로 두었다가 해제하면 되돌린다. */
   volume: number;
   muted: boolean;
+  /** 플레이 배경 이미지의 어둡기(%). 100이면 이미지를 읽지도 그리지도 않는다. */
+  backgroundDim: number;
 };
 
 type SettingsState = Settings & {
@@ -45,6 +49,7 @@ type SettingsState = Settings & {
   /** 음량을 바꾸면 음소거도 푼다. */
   setVolume: (value: number) => void;
   setMuted: (value: boolean) => void;
+  setBackgroundDim: (value: number) => void;
 };
 
 function snap(value: unknown, { min, max, step, initial }: Range) {
@@ -62,6 +67,11 @@ export function masterGain({ volume, muted }: Pick<Settings, "volume" | "muted">
   return muted ? 0 : (volume / 100) ** 2;
 }
 
+/** 다른 수치와 달리 범위나 단위를 벗어난 저장값을 가까운 값으로 맞추지 않고 기본값으로 되돌린다. */
+function parseBackgroundDim(value: unknown) {
+  return value === snap(value, BACKGROUND_DIM) ? value : BACKGROUND_DIM.initial;
+}
+
 /** 저장된 값이 없거나 잘못된 항목은 기본값으로 채운다. */
 function loadSettings(): Settings {
   const stored = readJson(STORAGE_KEY) as Partial<Record<keyof Settings, unknown>> | null;
@@ -76,6 +86,7 @@ function loadSettings(): Settings {
     laneKeys: parseLaneKeys(stored?.laneKeys),
     volume: snap(stored?.volume, VOLUME),
     muted: stored?.muted === true,
+    backgroundDim: parseBackgroundDim(stored?.backgroundDim),
   };
 }
 
@@ -93,6 +104,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
       laneKeys,
       volume,
       muted,
+      backgroundDim,
     } = get();
     writeJson(STORAGE_KEY, {
       speed,
@@ -105,6 +117,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
       laneKeys,
       volume,
       muted,
+      backgroundDim,
     });
   };
   return {
@@ -119,5 +132,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     setLaneKeys: (value) => update({ laneKeys: parseLaneKeys(value) }),
     setVolume: (value) => update({ volume: snap(value, VOLUME), muted: false }),
     setMuted: (muted) => update({ muted }),
+    setBackgroundDim: (value) => update({ backgroundDim: snap(value, BACKGROUND_DIM) }),
   };
 });

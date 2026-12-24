@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { BackgroundDimSetting } from "../../components/ui/BackgroundDimSetting";
 import { RangeSetting } from "../../components/ui/RangeSetting";
 import { SegmentSetting } from "../../components/ui/SegmentSetting";
 import { ToggleSetting } from "../../components/ui/ToggleSetting";
@@ -151,6 +152,7 @@ function SettingsForm({ returnedFrom, onOpen, onClose }: SettingsFormProps) {
         <section aria-labelledby={`${id}-audio`}>
           <h3 id={`${id}-audio`}>오디오 · 표시</h3>
           <VolumeSetting hint="모든 소리의 크기" keepsFocus />
+          <BackgroundDimSetting hint="플레이 배경 재킷 어둡기 (100%는 끔)" />
           <ToggleSetting
             label="타격음"
             hint="키를 누를 때 나는 짧은 소리"

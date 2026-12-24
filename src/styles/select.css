@@ -427,6 +427,29 @@
   }
 }
 
+/* 낮은 화면에서도 두 칸이 스크롤 없이 들어가도록(높이 720px까지) 여백만 줄인다. */
+@media (min-width: 641px) and (max-height: 830px) {
+  .settings-dialog {
+    max-height: calc(100dvh - 24px);
+  }
+
+  .settings-dialog h2 {
+    margin-bottom: 12px;
+  }
+
+  .settings-dialog footer {
+    margin-top: 16px;
+  }
+
+  .settings-body section {
+    gap: 12px;
+  }
+
+  .settings-body .setting {
+    row-gap: 6px;
+  }
+}
+
 @media (max-width: 640px) {
   .settings-body {
     grid-template-columns: minmax(0, 1fr);
