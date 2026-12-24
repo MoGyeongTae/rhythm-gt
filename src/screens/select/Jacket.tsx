@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Jacket as JacketData, Song } from "../../charts/types";
+import { useJacketUrl } from "../../hooks/useJacketUrl";
 
 type Preset = Extract<JacketData, { type: "preset" }>["preset"];
 
@@ -40,34 +41,6 @@ const ART: Record<Preset, React.ReactNode> = {
 
 /** 이미지를 불러오지 못했을 때 대신 그린다. */
 const FALLBACK: Preset = "rings";
-
-/** 저장한 이미지를 읽어 주소로 바꾼다. 읽는 동안은 null, 읽지 못하면 "failed"다. */
-function useJacketUrl(jacket: JacketData) {
-  const load = jacket.type === "blob" ? jacket.load : null;
-  const [url, setUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!load) return;
-    let isStale = false;
-    let created: string | null = null;
-    load().then(
-      (blob) => {
-        if (isStale) return;
-        created = URL.createObjectURL(blob);
-        setUrl(created);
-      },
-      () => {
-        if (!isStale) setUrl("failed");
-      },
-    );
-    return () => {
-      isStale = true;
-      if (created) URL.revokeObjectURL(created);
-    };
-  }, [load]);
-
-  return jacket.type === "image" ? jacket.url : url;
-}
 
 /** 곡이 바뀌면 이전 재킷이 남지 않도록 곡마다 key를 다르게 준다. */
 export function Jacket({ song: { title, jacket } }: { song: Song }) {

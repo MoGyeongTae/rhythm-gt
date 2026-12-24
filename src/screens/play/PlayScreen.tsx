@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getDurationSec } from "../../charts/types";
+import { BackgroundDimSetting } from "../../components/ui/BackgroundDimSetting";
 import { JudgmentList } from "../../components/ui/JudgmentList";
 import { VolumeSetting } from "../../components/ui/VolumeSetting";
 import { controller } from "../../game/controller";
@@ -8,8 +9,9 @@ import { LANES, deckMargin } from "../../game/render/playfield";
 import { Stage } from "../../game/render/Stage";
 import { useKeyDown } from "../../hooks/useKeyDown";
 import { useGameStore, type Round } from "../../store/gameStore";
-import { useSettingsStore } from "../../store/settingsStore";
+import { BACKGROUND_DIM, useSettingsStore } from "../../store/settingsStore";
 import { formatScore, formatTime } from "../../utils/format";
+import { Backdrop } from "./Backdrop";
 
 const exit = () => controller.exit();
 const restart = () => controller.restart();
@@ -27,6 +29,11 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
   const rootRef = useRef<HTMLElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef<HTMLSpanElement>(null);
+
+  /** 그림뿐인 내장 재킷은 배경으로 쓰지 않는다. */
+  const hasImage = song.jacket.type !== "preset";
+  const isBackdropOn = useSettingsStore((state) => state.backgroundDim < BACKGROUND_DIM.max);
+  const [isBackdropVisible, setIsBackdropVisible] = useState(false);
 
   const laneKeys = useSettingsStore((state) => state.laneKeys);
   const judgeLinePercent = useSettingsStore((state) => state.judgeLinePercent);
@@ -99,7 +106,10 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
   }, [durationSec]);
 
   return (
-    <main ref={rootRef} className="play">
+    <main ref={rootRef} className="play" data-backdrop={isBackdropVisible}>
+      {hasImage && isBackdropOn && (
+        <Backdrop key={song.id} jacket={song.jacket} onVisibleChange={setIsBackdropVisible} />
+      )}
       <div ref={progressRef} className="progress" />
 
       <section className="play-side play-info" aria-label="곡 정보">
@@ -124,7 +134,7 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
       </section>
 
       <div className="play-stage">
-        <Stage />
+        <Stage canBeTransparent={hasImage} isTransparent={isBackdropVisible} />
         {isMenuOpen && (
           <div className="pause">
             <div className="pause-message" role="status">
@@ -132,7 +142,10 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
               <span>Esc를 누르면 3초 뒤 이어집니다</span>
             </div>
             {/* 재개하면 사라지므로 포커스가 남아 레인 입력을 가로채지 않는다. */}
-            <VolumeSetting className="setting pause-volume" />
+            <div className="pause-settings">
+              <VolumeSetting />
+              {hasImage && <BackgroundDimSetting keepsFocus={false} />}
+            </div>
             {/* 마우스로 눌러도 포커스를 가져가지 않는다. Tab으로 옮긴 뒤 Enter로도 누를 수 있다. */}
             <div className="pause-menu" onMouseDown={keepFocus}>
               <button type="button" className="button button-primary" onClick={togglePause}>

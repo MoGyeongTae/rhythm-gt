@@ -7,12 +7,43 @@
   --muted: #8a867e;
   --accent: #38e8ff;
 
+  position: relative;
+  /* 배경 이미지를 이 화면의 배경색 바로 위에 가둔다. */
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
+}
+
+/* 재킷 배경. 이미지를 다 읽기 전에는 자리만 잡고 보이지 않는다. */
+.backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.backdrop[data-loaded="false"] {
+  visibility: hidden;
+}
+
+.backdrop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(3px);
+  /* 흐려진 가장자리를 화면 밖으로 민다. */
+  transform: scale(1.03);
+}
+
+.backdrop-dim {
+  position: absolute;
+  inset: 0;
 }
 
 .progress {
@@ -44,6 +75,12 @@
   justify-content: space-between;
   /* 아래 끝을 기어 데크 하단에 맞춘다. --deck-margin은 PlayScreen이 캔버스와 같은 식으로 구해 넣는다. */
   padding: 56px 56px var(--deck-margin);
+}
+
+/* 밝은 이미지에 가장 옅은 어둡기를 써도 읽히도록 흐린 글자를 밝히고 그림자를 둔다. */
+.play[data-backdrop="true"] .play-side {
+  --muted: #e0dcd4;
+  text-shadow: 0 1px 2px rgba(8, 9, 20, 0.85), 0 0 10px rgba(8, 9, 20, 0.6);
 }
 
 .play-info {
@@ -117,6 +154,11 @@
   background: rgba(8, 9, 20, 0.86);
 }
 
+/* 데크 아래 여백은 덮지 않아 옆 패널처럼 배경 어둡기가 바로 보인다. */
+.play[data-backdrop="true"] .pause {
+  background: linear-gradient(rgba(8, 9, 20, 0.86) 0 0) top / 100% calc(100% - var(--deck-margin)) no-repeat;
+}
+
 .pause-message {
   display: flex;
   flex-direction: column;
@@ -133,7 +175,9 @@
   color: var(--muted);
 }
 
-.pause-volume {
+.pause-settings {
+  display: grid;
+  gap: 16px;
   width: min(240px, calc(100% - 48px));
 }
 
