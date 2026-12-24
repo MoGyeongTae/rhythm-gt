@@ -17,6 +17,12 @@ const NOTE_THICKNESS_OPTIONS = [
   { value: "thick", label: "두껍게" },
 ] as const;
 
+const LANE_POSITION_OPTIONS = [
+  { value: "left", label: "왼쪽" },
+  { value: "center", label: "가운데" },
+  { value: "right", label: "오른쪽" },
+] as const;
+
 type SubDialog = "keys" | "calibration";
 
 type SettingsDialogProps = {
@@ -59,6 +65,7 @@ function SettingsForm({ returnedFrom, onOpen, onClose }: SettingsFormProps) {
     speed,
     offsetMs,
     judgeLinePercent,
+    lanePosition,
     noteThickness,
     hitSound,
     showFastSlow,
@@ -67,6 +74,7 @@ function SettingsForm({ returnedFrom, onOpen, onClose }: SettingsFormProps) {
     setSpeed,
     setOffset,
     setJudgeLinePercent,
+    setLanePosition,
     setNoteThickness,
     setHitSound,
     setShowFastSlow,
@@ -126,6 +134,13 @@ function SettingsForm({ returnedFrom, onOpen, onClose }: SettingsFormProps) {
             max={JUDGE_LINE.max}
             step={JUDGE_LINE.step}
             onChange={setJudgeLinePercent}
+          />
+          <SegmentSetting
+            label="레인 위치"
+            hint="플레이 화면에서 레인의 가로 위치"
+            value={lanePosition}
+            options={LANE_POSITION_OPTIONS}
+            onChange={setLanePosition}
           />
           <div className="settings-actions">
             <button

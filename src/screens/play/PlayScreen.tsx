@@ -37,6 +37,7 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
 
   const laneKeys = useSettingsStore((state) => state.laneKeys);
   const judgeLinePercent = useSettingsStore((state) => state.judgeLinePercent);
+  const lanePosition = useSettingsStore((state) => state.lanePosition);
   const isLaneR = laneKeys.includes("KeyR");
   // 점수가 바뀔 때마다 다시 렌더되므로 레인 키가 바뀔 때만 새로 만든다.
   const keys = useMemo(() => {
@@ -106,7 +107,7 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
   }, [durationSec]);
 
   return (
-    <main ref={rootRef} className="play" data-backdrop={isBackdropVisible}>
+    <main ref={rootRef} className="play" data-lane={lanePosition} data-backdrop={isBackdropVisible}>
       {hasImage && isBackdropOn && (
         <Backdrop key={song.id} jacket={song.jacket} onVisibleChange={setIsBackdropVisible} />
       )}

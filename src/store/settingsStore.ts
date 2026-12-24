@@ -13,6 +13,9 @@ export const VOLUME = { min: 0, max: 100, step: 5, initial: 80 } as const;
 /** 플레이 배경 이미지를 덮는 어둡기(%). 최댓값이면 배경 이미지를 끈다. */
 export const BACKGROUND_DIM = { min: 50, max: 100, step: 5, initial: 75 } as const;
 
+/** 플레이 화면에서 레인을 놓는 가로 위치 */
+export type LanePosition = "left" | "center" | "right";
+
 type Range = { min: number; max: number; step: number; initial: number };
 
 type Settings = {
@@ -21,6 +24,8 @@ type Settings = {
   offsetMs: number;
   /** 판정선 위치(%). 낮을수록 판정선이 올라가고 레인이 짧아진다. */
   judgeLinePercent: number;
+  /** 레인의 가로 위치. 화면이 좁으면 값은 그대로 두고 가운데에 그린다. */
+  lanePosition: LanePosition;
   /** 노트의 세로 두께. 판정과 낙하 속도에는 영향이 없다. */
   noteThickness: NoteThickness;
   /** 키를 누를 때 타격음을 낸다. */
@@ -41,6 +46,7 @@ type SettingsState = Settings & {
   setSpeed: (value: number) => void;
   setOffset: (value: number) => void;
   setJudgeLinePercent: (value: number) => void;
+  setLanePosition: (value: LanePosition) => void;
   setNoteThickness: (value: NoteThickness) => void;
   setHitSound: (value: boolean) => void;
   setShowFastSlow: (value: boolean) => void;
@@ -72,6 +78,10 @@ function parseBackgroundDim(value: unknown) {
   return value === snap(value, BACKGROUND_DIM) ? value : BACKGROUND_DIM.initial;
 }
 
+function parseLanePosition(value: unknown): LanePosition {
+  return value === "left" || value === "right" ? value : "center";
+}
+
 /** 저장된 값이 없거나 잘못된 항목은 기본값으로 채운다. */
 function loadSettings(): Settings {
   const stored = readJson(STORAGE_KEY) as Partial<Record<keyof Settings, unknown>> | null;
@@ -79,6 +89,7 @@ function loadSettings(): Settings {
     speed: snap(stored?.speed, SPEED),
     offsetMs: snapOffset(stored?.offsetMs),
     judgeLinePercent: snap(stored?.judgeLinePercent, JUDGE_LINE),
+    lanePosition: parseLanePosition(stored?.lanePosition),
     noteThickness: stored?.noteThickness === "thick" ? "thick" : "normal",
     hitSound: stored?.hitSound !== false,
     showFastSlow: stored?.showFastSlow !== false,
@@ -97,6 +108,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
       speed,
       offsetMs,
       judgeLinePercent,
+      lanePosition,
       noteThickness,
       hitSound,
       showFastSlow,
@@ -110,6 +122,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
       speed,
       offsetMs,
       judgeLinePercent,
+      lanePosition,
       noteThickness,
       hitSound,
       showFastSlow,
@@ -125,6 +138,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     setSpeed: (value) => update({ speed: snap(value, SPEED) }),
     setOffset: (value) => update({ offsetMs: snapOffset(value) }),
     setJudgeLinePercent: (value) => update({ judgeLinePercent: snap(value, JUDGE_LINE) }),
+    setLanePosition: (lanePosition) => update({ lanePosition }),
     setNoteThickness: (noteThickness) => update({ noteThickness }),
     setHitSound: (hitSound) => update({ hitSound }),
     setShowFastSlow: (showFastSlow) => update({ showFastSlow }),
