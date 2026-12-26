@@ -4,11 +4,9 @@ import { isLong, type SessionNote } from "../engine/engine";
 import { firstIndexFrom } from "../engine/timing";
 import {
   BODY_WIDTH,
-  COLOR,
   DECK_TOP,
-  GLOW_WIDTH,
   LANES,
-  LANE_WIDTH,
+  NOTE_WIDTH,
   PAST_FADE_DISTANCE,
   STAGE_BLEED,
   STAGE_WIDTH,
@@ -18,25 +16,21 @@ import {
 } from "./playfield";
 import { createRect } from "./primitives";
 import { SpritePool } from "./spritePool";
-import { BODY_ALPHA } from "./stageStyle";
+import { COLOR } from "./stageStyle";
 import { createNoteTexture, TAIL_HEIGHT, type EffectTextures } from "./textures";
 
-const BAR_LINE_ALPHA = 0.16;
-/** 놓친 롱노트. 레인 색 대신 채도를 뺀 색을 쓴다. */
-const LOST_COLOR = 0x9aa6c4;
-const LOST_ALPHA = 0.25;
-const HOLD_FLICKER_HZ = 9;
-/** 빔과 롱노트 몸통 위에 더해져 쉽게 하얗게 포화하므로 흰 코어를 더 낮춘다. */
-const HOLD_HALO_ALPHA = 0.75;
-const HOLD_CORE_ALPHA = 0.45;
+/** 놓친 롱노트. 레인 색과 테두리 없이 회색 면만 남긴다. */
+const LOST_ALPHA = 0.22;
+/** 누르고 있는 롱노트가 판정선에 남기는 띠의 두께 */
+const HOLD_BAR_HEIGHT = 8;
 
-/** 단타, 롱노트, 마디선, 홀드 글로우. 사이에 다른 층이 끼므로 층을 따로 내놓는다. */
+/** 단타, 롱노트, 마디선, 홀드 표시. 사이에 다른 층이 끼므로 층을 따로 내놓는다. */
 export class NoteLayers {
   readonly barLines = new Container<Sprite>();
   /** 놓친 노트가 기어 데크 뒤로 비치지 않게 데크 상단에서 자른다. */
   readonly mask = new Graphics();
   private readonly notes = new SpritePool();
-  private readonly holdGlows = new SpritePool("add");
+  private readonly holdBars = new SpritePool();
   private readonly noteTextures: Texture[];
   private readonly lostTexture: Texture;
   private readonly noteHeight: number;
@@ -45,7 +39,7 @@ export class NoteLayers {
   constructor(textures: EffectTextures, noteShape: NoteShape) {
     this.textures = textures;
     this.noteTextures = LANES.map(({ color }) => createNoteTexture(color, noteShape));
-    this.lostTexture = createNoteTexture(LOST_COLOR, noteShape);
+    this.lostTexture = createNoteTexture(COLOR.muted, noteShape);
     this.noteHeight = noteShape.height;
     this.notes.root.mask = this.mask;
   }
@@ -54,8 +48,8 @@ export class NoteLayers {
     return this.notes.root;
   }
 
-  get holdGlowRoot() {
-    return this.holdGlows.root;
+  get holdBarRoot() {
+    return this.holdBars.root;
   }
 
   layout(lineY: number) {
@@ -68,7 +62,7 @@ export class NoteLayers {
   update(time: number, lineY: number, pxPerSec: number) {
     this.updateBarLines(time, lineY, pxPerSec);
     this.updateNotes(time, lineY, pxPerSec);
-    this.updateHoldGlows(time, lineY);
+    this.updateHoldBars(lineY);
   }
 
   /** 직접 만든 텍스처만 지운다. 층은 스테이지가 지운다. */
@@ -86,9 +80,8 @@ export class NoteLayers {
       const y = noteCenterY(barLines[i], time, lineY, pxPerSec);
       if (y < 0) break;
       if (!lines[used]) {
-        const line = createRect(COLOR.line, STAGE_WIDTH, 1);
+        const line = createRect(COLOR.hairline, STAGE_WIDTH, 1);
         line.x = STAGE_WIDTH / 2;
-        line.alpha = BAR_LINE_ALPHA;
         this.barLines.addChild(line);
       }
       lines[used].y = y;
@@ -141,42 +134,40 @@ export class NoteLayers {
     const height = bottom - top;
     if (height > 0) {
       if (note.judgment === "miss") {
-        const body = this.notes.take(Texture.WHITE, LOST_COLOR, LOST_ALPHA);
+        const body = this.notes.take(Texture.WHITE, COLOR.muted, LOST_ALPHA);
         body.setSize(BODY_WIDTH, height);
         body.position.set(x, top + height / 2);
       } else {
         const { color } = LANES[note.lane];
         // 재개한 뒤 아직 다시 누르지 않은 동안은 누르는 중으로 보이지 않게 한다.
-        const alpha = isHolding && note.graceUntil === null ? 1 : BODY_ALPHA;
+        const isHeld = isHolding && note.graceUntil === null;
+        const { tail: tailTexture, body: bodyTexture } = isHeld
+          ? { tail: this.textures.heldTail, body: this.textures.heldBody }
+          : this.textures;
         const tailHeight = Math.min(TAIL_HEIGHT, height);
-        const tail = this.notes.take(this.textures.tail, color, alpha);
+        const tail = this.notes.take(tailTexture, color, 1);
         tail.height = tailHeight;
         tail.position.set(x, top + tailHeight / 2);
         if (height > tailHeight) {
-          const body = this.notes.take(this.textures.body, color, alpha);
+          const body = this.notes.take(bodyTexture, color, 1);
           body.height = height - tailHeight;
           body.position.set(x, top + tailHeight + body.height / 2);
         }
       }
     }
-    // 누른 머리는 판정선에 닿으면 사라지고 지속 글로우가 이어받는다.
+    // 누른 머리는 판정선에 닿으면 사라지고 홀드 띠가 이어받는다.
     if (bottom === headY && !(isHolding && headY >= lineY)) this.drawHead(note, headY, lineY);
   }
 
-  /** 누르고 있는 롱노트의 판정선 빛. 곡 시각으로 흔들려 일시정지하면 함께 멈춘다. */
-  private updateHoldGlows(time: number, lineY: number) {
-    this.holdGlows.begin();
+  /** 누르고 있는 롱노트는 판정선 위에 레인 색 띠를 남긴다. */
+  private updateHoldBars(lineY: number) {
+    this.holdBars.begin();
     for (const hold of controller.session?.holds ?? []) {
       if (!hold || hold.graceUntil !== null) continue;
-      const x = laneCenterX(hold.lane);
-      const flicker = 0.85 + 0.15 * Math.sin(2 * Math.PI * HOLD_FLICKER_HZ * time);
-      const halo = this.holdGlows.take(this.textures.glow, LANES[hold.lane].color, flicker * HOLD_HALO_ALPHA);
-      halo.setSize(GLOW_WIDTH, 96);
-      halo.position.set(x, lineY);
-      const core = this.holdGlows.take(this.textures.glow, 0xffffff, flicker * HOLD_CORE_ALPHA);
-      core.setSize(LANE_WIDTH, 26);
-      core.position.set(x, lineY);
+      const bar = this.holdBars.take(Texture.WHITE, LANES[hold.lane].color, 1);
+      bar.setSize(NOTE_WIDTH, HOLD_BAR_HEIGHT);
+      bar.position.set(laneCenterX(hold.lane), lineY);
     }
-    this.holdGlows.end();
+    this.holdBars.end();
   }
 }

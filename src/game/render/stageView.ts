@@ -6,7 +6,6 @@ import { HitEffects } from "./hitEffects";
 import { Hud } from "./hud";
 import { NoteLayers } from "./noteLayers";
 import {
-  COLOR,
   LANES,
   LANE_WIDTH,
   NOTE_SHAPES,
@@ -15,7 +14,7 @@ import {
   judgeLineY,
   scrollSpeed,
 } from "./playfield";
-import { SEPARATOR_ALPHA } from "./stageStyle";
+import { COLOR, SEPARATOR_ALPHA } from "./stageStyle";
 import { createEffectTextures } from "./textures";
 
 /** 4레인 스테이지. 매 프레임 컨트롤러와 세션의 값을 읽어 그리기만 하고 게임 상태는 바꾸지 않는다. */
@@ -47,7 +46,7 @@ export class StageView {
       this.notes.mask,
       this.notes.noteRoot,
       this.gear.judgeLine,
-      this.notes.holdGlowRoot,
+      this.notes.holdBarRoot,
       this.hitEffects.root,
     );
   }
@@ -75,10 +74,10 @@ export class StageView {
 
     // 레인은 판정선까지만 그리고 그 아래는 기어가 덮는다. 데크 아래 여백은 캔버스 배경이다.
     this.frame.clear().rect(0, 0, STAGE_WIDTH, lineY).fill(COLOR.lane);
-    for (let i = 0; i <= LANES.length; i += 1) {
-      const x = Math.min(i * LANE_WIDTH, STAGE_WIDTH - 1);
-      this.frame.rect(x, 0, 1, lineY).fill({ color: COLOR.line, alpha: SEPARATOR_ALPHA });
+    for (let i = 1; i < LANES.length; i += 1) {
+      this.frame.rect(i * LANE_WIDTH, 0, 1, lineY).fill({ color: COLOR.white, alpha: SEPARATOR_ALPHA });
     }
+    for (const x of [0, STAGE_WIDTH - 1]) this.frame.rect(x, 0, 1, lineY).fill(COLOR.hairline);
 
     this.gear.layout(lineY);
     this.notes.layout(lineY);

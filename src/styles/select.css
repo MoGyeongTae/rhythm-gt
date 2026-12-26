@@ -502,14 +502,9 @@
 }
 
 /* 판정선부터 창 위쪽 끝까지. 넘치는 부분은 창이 자른다. */
-.note-preview-stage .note-preview-lanes,
 .note-preview-stage .note-preview-separator {
   bottom: 0;
   height: 72px;
-}
-
-.note-preview-lanes {
-  width: 100%;
 }
 
 .note-preview-separator {

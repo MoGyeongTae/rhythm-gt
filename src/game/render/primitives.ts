@@ -7,8 +7,14 @@ export function createRect(color: number, width: number, height: number) {
   return sprite;
 }
 
-export function createText(text: string, fontSize: number, fill: number, fontWeight: "400" | "700" = "700") {
-  return new Text({ text, anchor: 0.5, style: { fontFamily: FONT_FAMILY, fontSize, fontWeight, fill } });
+export function createText(
+  text: string,
+  fontSize: number,
+  fill: number,
+  fontWeight: "400" | "700" = "700",
+  fontFamily = FONT_FAMILY,
+) {
+  return new Text({ text, anchor: 0.5, style: { fontFamily, fontSize, fontWeight, fill } });
 }
 
 /** 1에서 0으로 부드럽게 줄어든다. */

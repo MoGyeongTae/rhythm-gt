@@ -1,7 +1,8 @@
 import { Application, useApplication } from "@pixi/react";
 import type { Application as PixiApplication } from "pixi.js";
 import { useEffect, useRef, useState } from "react";
-import { COLOR, STAGE_BLEED, STAGE_WIDTH } from "./playfield";
+import { STAGE_BLEED, STAGE_WIDTH } from "./playfield";
+import { COLOR } from "./stageStyle";
 import { StageView } from "./stageView";
 
 /** 알파가 0이어도 색은 뒤의 이미지에 더해지므로 색도 비운다. 색을 넣으면 알파가 1로 돌아가므로 알파를 나중에 넣는다. */

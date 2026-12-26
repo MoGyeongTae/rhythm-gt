@@ -1,28 +1,5 @@
 import type { Lane } from "../../charts/types";
-import type { JudgmentKind } from "../engine/judgment";
-
-export const COLOR = {
-  background: 0x080914,
-  lane: 0x05060e,
-  /** 구분선, 마디선, 키캡 테두리 */
-  line: 0x94a3ff,
-  keycap: 0x12142a,
-  /** 키캡을 받치는 기어 데크 */
-  deck: 0x0b0c1c,
-  text: 0xf4f6ff,
-  cyan: 0x34c6da,
-  pink: 0xde548e,
-  miss: 0xef4444,
-  fast: 0x60a5fa,
-  slow: 0xfb923c,
-} as const;
-
-export const JUDGMENT_COLOR: Record<JudgmentKind, number> = {
-  perfect: 0x8df3ff,
-  good: 0xfbbf24,
-  bad: 0x8490ab,
-  miss: COLOR.miss,
-};
+import { COBALT_LANE, SNOW_LANE, type LaneStyle } from "./stageStyle";
 
 export const FONT_FAMILY = [
   "Helvetica Neue",
@@ -32,12 +9,14 @@ export const FONT_FAMILY = [
   "Malgun Gothic",
   "sans-serif",
 ];
+/** base.css의 --mono와 같은 순서다. */
+export const MONO_FONT_FAMILY = ["ui-monospace", "SF Mono", "Consolas", "monospace"];
 
-export const LANES: ReadonlyArray<{ lane: Lane; color: number }> = [
-  { lane: 0, color: COLOR.cyan },
-  { lane: 1, color: COLOR.pink },
-  { lane: 2, color: COLOR.pink },
-  { lane: 3, color: COLOR.cyan },
+export const LANES: ReadonlyArray<{ lane: Lane } & LaneStyle> = [
+  { lane: 0, ...SNOW_LANE },
+  { lane: 1, ...COBALT_LANE },
+  { lane: 2, ...COBALT_LANE },
+  { lane: 3, ...SNOW_LANE },
 ];
 
 /** 스테이지 폭은 여기서만 정한다. 바꾸면 play.css의 화면 폭 분기점 세 개도 같은 만큼 옮긴다. */
@@ -49,15 +28,13 @@ export const LANE_WIDTH = STAGE_WIDTH / LANES.length;
 export const NOTE_WIDTH = Math.round(LANE_WIDTH * 0.84);
 /** 설정에서 고르는 노트 두께. 높이는 짝수로 두어 중심을 맞춘 노트의 위아래가 픽셀에 맞게 한다. */
 export const NOTE_SHAPES = {
-  normal: { height: 18, radius: 3 },
-  thick: { height: 28, radius: 5 },
+  normal: { height: 18, radius: 2 },
+  thick: { height: 28, radius: 3 },
 } as const;
 export type NoteThickness = keyof typeof NOTE_SHAPES;
 export type NoteShape = (typeof NOTE_SHAPES)[NoteThickness];
 /** 롱노트 몸통의 폭 */
 export const BODY_WIDTH = Math.round(LANE_WIDTH * 0.66);
-/** 판정선 위에 번지는 빛의 폭. 바깥 레인에서도 캔버스 끝에서 잘리지 않는다. */
-export const GLOW_WIDTH = LANE_WIDTH + STAGE_BLEED * 2;
 export const JUDGE_LINE_HEIGHT = 2;
 export const KEYCAP_SIZE = 70;
 /** 판정선 중앙에서 기어 데크 상단까지. 노트는 이 아래로 보이지 않는다. */

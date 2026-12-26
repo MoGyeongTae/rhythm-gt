@@ -4,11 +4,11 @@ import { useSettingsStore } from "../../store/settingsStore";
 import { controller } from "../controller";
 import type { GameEvent } from "../engine/engine";
 import { JUST_WINDOW_MS, type JudgmentKind } from "../engine/judgment";
-import { COLOR, JUDGMENT_COLOR, STAGE_WIDTH } from "./playfield";
+import { STAGE_WIDTH } from "./playfield";
 import { bounce, createText, fadeOut } from "./primitives";
+import { COLOR, JUDGMENT_COLOR } from "./stageStyle";
 
 /** 판정 문구. 잠시 유지한 뒤 LABEL_SEC까지 흐려진다. */
-const LABEL_ALPHA = 0.82;
 const LABEL_HOLD_SEC = 0.2;
 const LABEL_SEC = 0.5;
 const LABEL_POP_SEC = 0.13;
@@ -25,7 +25,7 @@ const COUNTDOWN_POP_SCALE = 0.25;
 const COUNTDOWN_HOLD_SEC = 0.5;
 const READY_ALPHA = 0.55;
 const READY_FADE_SEC = 0.3;
-/** 판정선 중앙에서 글자 중심까지. 가장 큰 히트 링(반지름 70px)보다 위에 두고, PERFECT가 커지는 순간에도 FAST / SLOW와 겹치지 않게 띄운다. */
+/** 판정선 중앙에서 글자 중심까지. 가장 큰 히트 링보다 위에 두고, PERFECT가 커지는 순간에도 FAST / SLOW와 겹치지 않게 띄운다. */
 const JUDGMENT_Y = -128;
 const FAST_SLOW_Y = -92;
 /** 콤보 숫자 중심의 높이(판정선 y에 대한 비율) */
@@ -108,7 +108,7 @@ export class Hud {
     const age = Math.max(0, time - latest.at);
     if (age >= LABEL_SEC) return;
 
-    const alpha = LABEL_ALPHA * fadeOut((age - LABEL_HOLD_SEC) / (LABEL_SEC - LABEL_HOLD_SEC));
+    const alpha = fadeOut((age - LABEL_HOLD_SEC) / (LABEL_SEC - LABEL_HOLD_SEC));
     const label = this.judgments[latest.kind];
     label.visible = true;
     label.alpha = alpha;

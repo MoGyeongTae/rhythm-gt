@@ -29,7 +29,7 @@ export function Backdrop({ jacket, onVisibleChange }: BackdropProps) {
   return (
     <div className="backdrop" aria-hidden="true" data-loaded={isLoaded}>
       <img src={url} alt="" draggable={false} onLoad={() => setStatus("loaded")} onError={() => setStatus("failed")} />
-      <div className="backdrop-dim" style={{ background: `rgba(8, 9, 20, ${backgroundDim / 100})` }} />
+      <div className="backdrop-dim" style={{ opacity: backgroundDim / 100 }} />
     </div>
   );
 }

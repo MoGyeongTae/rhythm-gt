@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { getDurationSec } from "../../charts/types";
 import { BackgroundDimSetting } from "../../components/ui/BackgroundDimSetting";
 import { JudgmentList } from "../../components/ui/JudgmentList";
@@ -7,6 +7,7 @@ import { controller } from "../../game/controller";
 import { formatAccuracy } from "../../game/engine/scoring";
 import { LANES, deckMargin } from "../../game/render/playfield";
 import { Stage } from "../../game/render/Stage";
+import { COLOR, cssColor } from "../../game/render/stageStyle";
 import { useKeyDown } from "../../hooks/useKeyDown";
 import { useGameStore, type Round } from "../../store/gameStore";
 import { BACKGROUND_DIM, useSettingsStore } from "../../store/settingsStore";
@@ -17,6 +18,23 @@ const exit = () => controller.exit();
 const restart = () => controller.restart();
 const togglePause = () => controller.togglePause();
 const ignore = () => {};
+
+/**
+ * 메뉴의 밝은 톤이 새지 않도록, 함께 쓰는 버튼과 슬라이더가 읽는 색을 모두 스테이지의 색으로 다시 정한다.
+ * 스테이지와 HUD가 같은 상수를 쓰도록 CSS가 아니라 여기서 넣는다.
+ */
+const PLAY_COLORS = {
+  "--bg": cssColor(COLOR.background),
+  "--surface": cssColor(COLOR.deck),
+  "--text": cssColor(COLOR.text),
+  "--muted": cssColor(COLOR.muted),
+  "--muted-on-image": cssColor(COLOR.mutedOnImage),
+  "--accent": cssColor(COLOR.cobalt),
+  "--hairline": cssColor(COLOR.hairline),
+  "--primary": cssColor(COLOR.cobaltDeep),
+  "--primary-text": cssColor(COLOR.white),
+  "--primary-hover": cssColor(COLOR.cobalt),
+} as CSSProperties;
 
 /** 버튼이 포커스를 가져가면 이후 키 입력이 버튼으로 새므로 막는다. */
 const keepFocus = (event: React.MouseEvent) => event.preventDefault();
@@ -81,6 +99,15 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
     };
   }, [laneKeys]);
 
+  // 창 크기가 바뀌거나 화면을 당겨 .play 바깥이 드러나도 메뉴의 밝은 배경이 보이지 않게 한다.
+  useLayoutEffect(() => {
+    const { style } = document.documentElement;
+    style.background = cssColor(COLOR.background);
+    return () => {
+      style.background = "";
+    };
+  }, []);
+
   // 옆 패널의 아래 끝을 캔버스와 같은 식으로 구한 기어 데크 하단에 맞춘다.
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -107,7 +134,13 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
   }, [durationSec]);
 
   return (
-    <main ref={rootRef} className="play" data-lane={lanePosition} data-backdrop={isBackdropVisible}>
+    <main
+      ref={rootRef}
+      className="play"
+      style={PLAY_COLORS}
+      data-lane={lanePosition}
+      data-backdrop={isBackdropVisible}
+    >
       {hasImage && isBackdropOn && (
         <Backdrop key={song.id} jacket={song.jacket} onVisibleChange={setIsBackdropVisible} />
       )}
@@ -138,26 +171,28 @@ export function PlayScreen({ round: { song, chart } }: { round: Round }) {
         <Stage canBeTransparent={hasImage} isTransparent={isBackdropVisible} />
         {isMenuOpen && (
           <div className="pause">
-            <div className="pause-message" role="status">
-              <strong>일시정지</strong>
-              <span>Esc를 누르면 3초 뒤 이어집니다</span>
-            </div>
-            {/* 재개하면 사라지므로 포커스가 남아 레인 입력을 가로채지 않는다. */}
-            <div className="pause-settings">
-              <VolumeSetting />
-              {hasImage && <BackgroundDimSetting keepsFocus={false} />}
-            </div>
-            {/* 마우스로 눌러도 포커스를 가져가지 않는다. Tab으로 옮긴 뒤 Enter로도 누를 수 있다. */}
-            <div className="pause-menu" onMouseDown={keepFocus}>
-              <button type="button" className="button button-primary" onClick={togglePause}>
-                계속하기 <kbd>Esc</kbd>
-              </button>
-              <button type="button" className="button" onClick={restart}>
-                다시 시작 <kbd>R</kbd>
-              </button>
-              <button type="button" className="button" onClick={exit}>
-                곡 선택으로
-              </button>
+            <div className="pause-panel">
+              <div className="pause-message" role="status">
+                <strong>일시정지</strong>
+                <span>Esc를 누르면 3초 뒤 이어집니다</span>
+              </div>
+              {/* 재개하면 사라지므로 포커스가 남아 레인 입력을 가로채지 않는다. */}
+              <div className="pause-settings">
+                <VolumeSetting />
+                {hasImage && <BackgroundDimSetting keepsFocus={false} />}
+              </div>
+              {/* 마우스로 눌러도 포커스를 가져가지 않는다. Tab으로 옮긴 뒤 Enter로도 누를 수 있다. */}
+              <div className="pause-menu" onMouseDown={keepFocus}>
+                <button type="button" className="button button-primary" onClick={togglePause}>
+                  계속하기 <kbd>Esc</kbd>
+                </button>
+                <button type="button" className="button" onClick={restart}>
+                  다시 시작 <kbd>R</kbd>
+                </button>
+                <button type="button" className="button" onClick={exit}>
+                  곡 선택으로
+                </button>
+              </div>
             </div>
           </div>
         )}

@@ -2,9 +2,8 @@ import { CanvasSource, Color, Texture } from "pixi.js";
 import { BODY_WIDTH, NOTE_WIDTH, type NoteShape } from "./playfield";
 import {
   BODY_EDGE,
-  BODY_FILL_ALPHA,
-  BODY_GLOW_ALPHA,
-  BODY_GLOW_BLUR,
+  BODY_HELD,
+  BODY_IDLE,
   LINE_GLOW_HEIGHT,
   LINE_GLOW_STOPS,
   NOTE_GLOW_ALPHA,
@@ -14,16 +13,19 @@ import {
   NOTE_SHADE_ALPHA,
   NOTE_SHEEN_ALPHA,
   TAIL_RADIUS,
+  type BodyStyle,
   type Stops,
 } from "./stageStyle";
 
 /** 고해상도 화면에서도 흐려지지 않게 두 배로 그린다. */
 const SCALE = 2;
-/** 글로우가 잘리지 않게 텍스처 가장자리에 두는 여백 */
-const NOTE_GLOW = 12;
-const BODY_GLOW = 6;
+/** 글로우가 잘리지 않게 노트 텍스처 가장자리에 두는 여백 */
+const NOTE_GLOW = 6;
 /** 몸통 꼬리 텍스처의 높이. 꼬리 끝선과 둥근 모서리가 들어간다. */
 export const TAIL_HEIGHT = 12;
+/** 링 텍스처의 반지름과 선 굵기 */
+const RING_RADIUS = 64;
+const RING_WIDTH = 3;
 
 function drawTexture(width: number, height: number, draw: (context: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement("canvas");
@@ -48,13 +50,14 @@ function drawLinear(stops: Stops, height: number) {
   });
 }
 
-function drawRadial(stops: Stops, radius: number) {
-  return drawTexture(radius * 2, radius * 2, (context) => {
-    context.fillStyle = addStops(
-      context.createRadialGradient(radius, radius, 0, radius, radius, radius),
-      stops,
-    );
-    context.fillRect(0, 0, radius * 2, radius * 2);
+/** 흐림 없이 또렷한 원 */
+function drawRing() {
+  return drawTexture(RING_RADIUS * 2, RING_RADIUS * 2, (context) => {
+    context.beginPath();
+    context.arc(RING_RADIUS, RING_RADIUS, RING_RADIUS - RING_WIDTH / 2 - 0.5, 0, Math.PI * 2);
+    context.lineWidth = RING_WIDTH;
+    context.strokeStyle = "#fff";
+    context.stroke();
   });
 }
 
@@ -83,32 +86,26 @@ export function createNoteTexture(color: number, { height, radius }: NoteShape) 
 }
 
 /**
- * 롱노트 몸통의 세로 조각. 반투명한 면의 좌우에 네온 엣지와 바깥 글로우를 둔다.
+ * 롱노트 몸통의 세로 조각. 반투명한 면에 1px 테두리를 두른다.
  * 위아래로 늘여 쓰는 조각과, 위쪽을 닫는 꼬리 조각의 단면이 같아서 이어 붙여도 티가 나지 않는다.
  */
-function createBodyTexture(hasTail: boolean) {
-  const width = BODY_WIDTH + BODY_GLOW * 2;
-  return drawTexture(width, TAIL_HEIGHT, (context) => {
-    const drawOutline = (inset: number) => {
+function createBodyTexture(hasTail: boolean, { fillAlpha, edgeAlpha }: BodyStyle) {
+  return drawTexture(BODY_WIDTH, TAIL_HEIGHT, (context) => {
+    // 바깥 상자에서 안쪽 상자를 뺀 테두리와 안쪽 면을 따로 칠해 반투명한 면이 겹치지 않게 한다.
+    const addBox = (inset: number) => {
       const top = hasTail ? inset : -TAIL_HEIGHT;
-      context.beginPath();
-      context.roundRect(
-        BODY_GLOW + inset,
-        top,
-        BODY_WIDTH - inset * 2,
-        TAIL_HEIGHT * 3,
-        hasTail ? TAIL_RADIUS - inset : 0,
-      );
+      const radius = hasTail ? TAIL_RADIUS - inset : 0;
+      context.roundRect(inset, top, BODY_WIDTH - inset * 2, TAIL_HEIGHT * 3, radius);
     };
-    drawOutline(0);
-    context.fillStyle = `rgba(255, 255, 255, ${BODY_FILL_ALPHA})`;
+    context.beginPath();
+    addBox(0);
+    addBox(BODY_EDGE);
+    context.fillStyle = `rgba(255, 255, 255, ${edgeAlpha})`;
+    context.fill("evenodd");
+    context.beginPath();
+    addBox(BODY_EDGE);
+    context.fillStyle = `rgba(255, 255, 255, ${fillAlpha})`;
     context.fill();
-    drawOutline(BODY_EDGE / 2);
-    context.lineWidth = BODY_EDGE;
-    context.strokeStyle = "#fff";
-    context.shadowColor = `rgba(255, 255, 255, ${BODY_GLOW_ALPHA})`;
-    context.shadowBlur = BODY_GLOW_BLUR * SCALE;
-    context.stroke();
   });
 }
 
@@ -119,10 +116,11 @@ export function createEffectTextures() {
     rise: drawLinear([[0, 0], [0.5, 0.18], [1, 1]], 128),
     /** 가운데가 밝은 가로 띠 */
     band: drawLinear(LINE_GLOW_STOPS, LINE_GLOW_HEIGHT),
-    body: createBodyTexture(false),
-    tail: createBodyTexture(true),
-    ring: drawRadial([[0, 0], [0.72, 0], [0.86, 0.3], [0.91, 1], [0.95, 0.9], [1, 0]], 64),
-    glow: drawRadial([[0, 1], [0.25, 0.6], [0.6, 0.14], [1, 0]], 32),
+    body: createBodyTexture(false, BODY_IDLE),
+    tail: createBodyTexture(true, BODY_IDLE),
+    heldBody: createBodyTexture(false, BODY_HELD),
+    heldTail: createBodyTexture(true, BODY_HELD),
+    ring: drawRing(),
   };
 }
 
