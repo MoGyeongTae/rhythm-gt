@@ -303,12 +303,12 @@ dt {
 /* 대화상자 */
 
 .dialog-button {
-  height: 40px;
+  height: 36px;
   padding: 0 16px;
   border: 1px solid var(--hairline);
   border-radius: 2px;
   color: var(--text);
-  font-size: 15px;
+  font-size: inherit;
   transition: border-color 120ms;
 }
 
@@ -328,6 +328,7 @@ dt {
   border: 1px solid var(--hairline);
   background: var(--surface);
   color: var(--text);
+  font-size: 14px;
 }
 
 .dialog:focus {
@@ -339,8 +340,8 @@ dt {
 }
 
 .dialog h2 {
-  margin: 0 0 20px;
-  font-size: 22px;
+  margin: 0 0 14px;
+  font-size: 20px;
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
@@ -356,7 +357,7 @@ dt {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 24px;
+  margin-top: 18px;
 }
 
 .dialog footer .button {
@@ -364,8 +365,16 @@ dt {
 }
 
 .dialog .button {
-  height: 44px;
+  height: 40px;
   padding: 0 8px;
+}
+
+/* 손가락으로 누르는 화면에서는 버튼을 줄이지 않는다. */
+@media (max-width: 820px), (pointer: coarse) {
+  .dialog .button,
+  .dialog-button {
+    height: 44px;
+  }
 }
 
 /* 점수 */

@@ -1,7 +1,7 @@
 /* 결과. 곡 선택 화면과 같은 틀을 쓴다. */
 
 .result {
-  --gutter: 40px;
+  --gutter: 32px;
   display: grid;
   grid-template-rows: auto 1fr auto;
   min-height: 100dvh;
@@ -10,8 +10,8 @@
 .result header,
 .result footer {
   display: flex;
-  gap: 16px;
-  padding: 16px var(--gutter);
+  gap: 12px;
+  padding: 12px var(--gutter);
   background: var(--surface);
 }
 
@@ -24,7 +24,7 @@
 .result header h1 {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.25;
@@ -32,6 +32,7 @@
 
 .result header p {
   color: var(--muted);
+  font-size: 14px;
 }
 
 .result-body {
@@ -55,23 +56,17 @@
   background: var(--surface);
 }
 
-/* 넓은 화면에서 이름과 수치가 너무 멀어지지 않게 한다. */
-.result-stats > * {
-  width: 100%;
-  max-width: 760px;
-}
-
 .result-status {
   display: flex;
   align-items: center;
-  gap: 16px;
-  font-size: 22px;
+  gap: 12px;
+  font-size: 18px;
   font-weight: 700;
 }
 
 .rank {
   color: var(--accent);
-  font-size: 380px;
+  font-size: 230px;
   font-weight: 700;
   letter-spacing: -0.05em;
   line-height: 0.95;
@@ -95,19 +90,19 @@
 }
 
 .result-stats .score {
-  font-size: 72px;
+  font-size: 54px;
 }
 
 .facts {
   display: flex;
-  gap: 56px;
-  margin: 20px 0 24px;
-  padding-bottom: 24px;
+  gap: 48px;
+  margin: 16px 0 20px;
+  padding-bottom: 20px;
   border-bottom: 1px solid var(--hairline);
 }
 
 .facts dd {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -123,12 +118,12 @@
 }
 
 .result-stats .judgments dd {
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 700;
 }
 
 .timings {
-  margin-top: 24px;
+  margin-top: 20px;
 }
 
 .timings dl {
@@ -194,9 +189,15 @@
   border-top: 1px solid var(--hairline);
 }
 
-@media (max-width: 1080px) {
-  .rank {
-    font-size: 280px;
+.result footer .button {
+  height: 40px;
+  padding: 0 20px;
+  font-size: 14px;
+}
+
+@media (max-width: 820px), (pointer: coarse) {
+  .result footer .button {
+    height: 44px;
   }
 }
 
@@ -215,7 +216,7 @@
   }
 
   .rank {
-    font-size: 200px;
+    font-size: 180px;
   }
 
   .result footer {

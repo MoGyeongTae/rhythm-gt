@@ -1,0 +1,38 @@
+/*
+ * 큰 화면에서 곡 선택과 결과를 가운데에 놓는 프레임. 화면별 높이를 덮어쓰므로 마지막에 불러온다.
+ * 두 방향 모두 여백이 남을 때만 켜서(폭 1280에서 좌우 40px, 높이 800에서 위아래 20px) 한쪽에만 여백이 생기지 않는다.
+ * 높이가 800px보다 낮아도 폭이 1600px 이상이면 꽉 채운 화면이 옆으로 너무 벌어지므로 켠다.
+ */
+
+.select,
+.result {
+  background: var(--bg);
+}
+
+@media (min-width: 1280px) and (min-height: 800px), (min-width: 1600px) and (min-height: 640px) {
+  :root {
+    --frame-height: min(760px, 100dvh - 40px);
+    background: #e7eaf0;
+  }
+
+  .select,
+  .result {
+    max-width: 1200px;
+    min-height: var(--frame-height);
+    margin: calc((100dvh - var(--frame-height)) / 2) auto;
+    border: 1px solid var(--hairline);
+  }
+
+  .select {
+    height: var(--frame-height);
+  }
+
+  /* 재킷을 더 키우지 않고, 남는 높이는 시작 버튼과 맨 아래 줄 사이에 둔다. */
+  .detail-art {
+    flex: 0 1 270px;
+  }
+
+  .detail-actions {
+    flex: 1 0 auto;
+  }
+}

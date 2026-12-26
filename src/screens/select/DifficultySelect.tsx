@@ -11,7 +11,7 @@ const VIEWPORT_GAP_PX = 12;
 /** 드롭다운의 최대 높이. 이보다 많은 난이도는 안에서 스크롤한다. */
 const LIST_MAX_PX = 360;
 /** 아래 자리가 이만큼은 있어야 아래로 편다. 모자라면 자리가 더 넓은 쪽으로 편다. */
-const LIST_MIN_PX = 160;
+const LIST_MIN_PX = 200;
 
 type Props = { song: Song; chart: Chart | null };
 
@@ -111,8 +111,12 @@ function Picker({ song, chart }: Props) {
   const open = () => {
     const bar = barRef.current?.getBoundingClientRect();
     if (bar) {
-      const below = window.innerHeight - bar.bottom - VIEWPORT_GAP_PX;
-      const above = bar.top - VIEWPORT_GAP_PX;
+      // 큰 화면의 가운데 프레임 밖으로 나가지 않게 한다.
+      const frame = rootRef.current?.closest(".select")?.getBoundingClientRect();
+      const bottom = Math.min(window.innerHeight, frame?.bottom ?? Infinity);
+      const top = Math.max(0, frame?.top ?? 0);
+      const below = bottom - bar.bottom - VIEWPORT_GAP_PX;
+      const above = bar.top - top - VIEWPORT_GAP_PX;
       const side = below >= Math.min(LIST_MIN_PX, above) || below >= above ? "below" : "above";
       setPlacement({ side, maxHeight: Math.max(0, Math.min(LIST_MAX_PX, side === "below" ? below : above)) });
     }

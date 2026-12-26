@@ -196,7 +196,7 @@ src/
 │   ├── play/                # 인게임 HUD와 배경 이미지, 일시정지. PixiJS와 함께 따로 받는다
 │   └── result/              # 결과와 타이밍 분포
 ├── store/                   # 곡 목록, 화면 상태, 설정, 최고 기록, 즐겨찾기, 등록 진행
-├── styles/                  # index.css가 공용(base)과 화면별 CSS를 불러온다. 메뉴는 밝은 톤, 플레이는 play.css가 다시 정한 어두운 톤이다
+├── styles/                  # index.css가 공용(base)과 화면별 CSS를 불러온다. 메뉴는 밝은 톤, 플레이는 play.css가 다시 정한 어두운 톤이다. frame.css는 큰 화면에서 곡 선택과 결과를 가운데 1200×760 프레임에 놓는다
 └── utils/                   # 표시 형식, localStorage 읽기와 쓰기, 상자 안 스크롤
 ```
 
