@@ -79,24 +79,26 @@ export function SongDetail({ onStart }: { onStart: () => void }) {
           <span>{isLoading ? "음원 준비 중" : "START PLAY"}</span>
           <kbd>{isLoading ? "ESC 취소" : "ENTER ↵"}</kbd>
         </button>
+      </div>
 
-        {/* 오류 문구 자리를 같이 써서 내장 곡과 등록한 곡의 높이가 같다. 오류가 있으면 용량 대신 보여 준다. */}
-        <div className="detail-foot">
-          {song?.imported && !error && <p>OSZ · {formatMegabytes(song.imported.sizeBytes)}</p>}
-          <p className="select-error" role="alert">
-            {error}
-          </p>
-          {song?.imported && (
-            <DialogButton
-              className="detail-delete"
-              label={`이 곡 삭제: ${song.title}`}
-              disabled={isLoading}
-              dialog={(onClose) => <DeleteSongDialog song={song} onClose={onClose} />}
-            >
-              이 곡 삭제
-            </DialogButton>
-          )}
-        </div>
+      {/* 오류 문구 자리를 같이 써서 내장 곡과 등록한 곡의 높이가 같다. 오류가 있으면 용량 대신 보여 준다. */}
+      <div className="detail-foot">
+        {song && !error && (
+          <p>{song.imported ? `OSZ · ${formatMegabytes(song.imported.sizeBytes)}` : "BUILT-IN"}</p>
+        )}
+        <p className="select-error" role="alert">
+          {error}
+        </p>
+        {song?.imported && (
+          <DialogButton
+            className="detail-delete"
+            label={`이 곡 삭제: ${song.title}`}
+            disabled={isLoading}
+            dialog={(onClose) => <DeleteSongDialog song={song} onClose={onClose} />}
+          >
+            이 곡 삭제
+          </DialogButton>
+        )}
       </div>
     </section>
   );
