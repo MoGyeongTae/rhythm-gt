@@ -1,11 +1,22 @@
 /* 인게임 */
 
+/* 창 크기가 바뀌거나 화면을 당겨 .play 바깥이 드러나도 메뉴의 밝은 배경이 보이지 않게 한다. */
+:root:has(.play) {
+  background: #080914;
+  color-scheme: dark;
+}
+
 .play {
-  /* 메뉴 화면 톤이 바뀌어도 인게임 색은 그대로 둔다. */
+  /* 메뉴의 밝은 톤이 새지 않도록, 함께 쓰는 버튼과 슬라이더가 읽는 색을 모두 다시 정한다. */
   --bg: #080914;
   --text: #f2efe9;
   --muted: #8a867e;
   --accent: #38e8ff;
+  --hairline: #27272c;
+  --primary: var(--accent);
+  --primary-text: var(--bg);
+  --primary-hover: #fff;
+  color-scheme: dark;
 
   position: relative;
   /* 배경 이미지를 이 화면의 배경색 바로 위에 가둔다. */

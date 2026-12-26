@@ -1,58 +1,109 @@
-/* 결과 */
+/* 결과. 곡 선택 화면과 같은 틀을 쓴다. */
 
 .result {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 40px;
-  max-width: 1120px;
+  --gutter: 40px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
   min-height: 100dvh;
-  margin: 0 auto;
-  padding: 40px 24px;
+}
+
+.result header,
+.result footer {
+  display: flex;
+  gap: 12px;
+  padding: 12px var(--gutter);
+  background: var(--surface);
 }
 
 .result header {
-  display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding-bottom: 20px;
   border-bottom: 1px solid var(--hairline);
 }
 
 .result header h1 {
-  font-size: 34px;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
 }
 
 .result header p {
+  flex: none;
+  max-width: 40%;
   color: var(--muted);
+  font-size: 15px;
 }
 
 .result-body {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 96px;
+  grid-template-columns: clamp(420px, 40%, 600px) minmax(0, 1fr);
+}
+
+.result-rank {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--hairline);
+}
+
+/* 낮은 창에서는 재킷이 줄어 랭크가 들어갈 자리를 남긴다. */
+.result-art {
+  flex: none;
+  width: 100%;
+  max-height: 44dvh;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--badge);
+}
+
+.result-grade,
+.result-stats {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px var(--gutter);
+}
+
+.result-grade {
+  flex: 1 0 auto;
+  padding-block: 20px;
+}
+
+.result-stats {
+  background: var(--surface);
 }
 
 .result-status {
   display: flex;
   align-items: center;
-  gap: 16px;
-  font-size: 22px;
+  gap: 12px;
+  font-size: 20px;
   font-weight: 700;
 }
 
 .rank {
-  font-size: 380px;
+  color: var(--accent);
+  /* 창 높이 720px에서 160px, 900px에서 190px */
+  font-size: clamp(160px, 40px + 16.667dvh, 230px);
   font-weight: 700;
   letter-spacing: -0.05em;
   line-height: 0.95;
 }
 
-/* A를 뺀 글자는 왼쪽 여백이 있어 그만큼 당겨 정렬선에 맞춘다. */
+.rank[data-rank="D"] {
+  color: var(--text);
+}
+
+/* 글자마다 왼쪽 여백이 달라 그만큼 당겨 정렬선에 맞춘다. A는 여백이 없다. */
 .rank:not([data-rank="A"]) {
   margin-left: -0.06em;
+}
+
+.rank[data-rank^="S"] {
+  margin-left: -0.036em;
 }
 
 .result-stats .badge {
@@ -60,18 +111,41 @@
 }
 
 .result-stats .score {
-  font-size: 72px;
+  font-size: 64px;
 }
 
-.result-stats .facts {
-  justify-content: flex-start;
-  gap: 56px;
-  padding-bottom: 24px;
+.facts {
+  display: flex;
+  gap: 48px;
+  margin: 16px 0 8px;
+  padding-bottom: 20px;
   border-bottom: 1px solid var(--hairline);
 }
 
+.facts dd {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.facts small {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 400;
+}
+
 .result-stats .judgments {
+  gap: 0;
   width: 100%;
+}
+
+/* 이름과 숫자가 멀리 떨어지므로 줄마다 선을 그어 눈이 따라가게 한다. */
+.result-stats .judgments div {
+  padding: 8px 0;
+}
+
+.result-stats .judgments div + div {
+  border-top: 1px solid var(--row-line);
 }
 
 .result-stats .judgments dd {
@@ -80,7 +154,7 @@
 }
 
 .timings {
-  margin-top: 24px;
+  margin-top: 16px;
 }
 
 .timings dl {
@@ -106,7 +180,7 @@
   display: flex;
   height: 4px;
   margin-top: 8px;
-  background: var(--hairline);
+  background: var(--badge);
 }
 
 .timing-bar span {
@@ -114,36 +188,63 @@
 }
 
 [data-timing="fast"] {
-  --timing: var(--fast);
+  --timing: #1d4ed8;
 }
 
 [data-timing="just"] {
-  --timing: var(--just);
+  --timing: var(--muted);
 }
 
 [data-timing="slow"] {
-  --timing: var(--slow);
+  --timing: #c2410c;
+}
+
+.badge {
+  padding: 4px 10px;
+  border-radius: 2px;
+  background: var(--badge);
+  color: var(--text);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.badge-strong {
+  background: var(--accent);
+  color: #fff;
 }
 
 .result footer {
-  display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  border-top: 1px solid var(--hairline);
 }
 
-@media (max-width: 1080px) {
-  .rank {
-    font-size: 280px;
-  }
+.result footer .button {
+  height: 46px;
 }
 
 @media (max-width: 820px) {
+  .result {
+    --gutter: 16px;
+  }
+
   .result-body {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .result-rank {
+    border-right: 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .result-art {
+    max-height: min(44dvh, 320px);
+    aspect-ratio: 16 / 9;
+  }
+
   .rank {
-    font-size: 200px;
+    font-size: 150px;
   }
 
   .result footer {

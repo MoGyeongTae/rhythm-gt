@@ -1,0 +1,29 @@
+/*
+ * 큰 화면에서 곡 선택과 결과를 가운데에 놓는 프레임. 화면별 높이를 덮어쓰므로 마지막에 불러온다.
+ * 켜지는 가장 작은 창(1680×800)에서도 좌우 48px, 위아래 24px이 남아 한쪽에만 여백이 생기지 않는다.
+ */
+
+.select,
+.result {
+  background: var(--bg);
+}
+
+@media (min-width: 1680px) and (min-height: 800px) {
+  :root {
+    --frame-height: min(1020px, 100dvh - 48px);
+    background: #e7eaf0;
+  }
+
+  .select,
+  .result {
+    width: min(1680px, 100vw - 96px);
+    min-height: var(--frame-height);
+    margin: calc((100dvh - var(--frame-height)) / 2) auto;
+    border: 1px solid var(--hairline);
+    box-shadow: 0 12px 36px rgba(18, 20, 26, 0.06);
+  }
+
+  .select {
+    height: var(--frame-height);
+  }
+}

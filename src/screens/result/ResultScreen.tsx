@@ -1,3 +1,4 @@
+import { Jacket } from "../../components/ui/Jacket";
 import { JudgmentList } from "../../components/ui/JudgmentList";
 import { controller } from "../../game/controller";
 import { formatAccuracy } from "../../game/engine/scoring";
@@ -28,14 +29,19 @@ export function ResultScreen({ round: { song, chart } }: { round: Round }) {
 
       <div className="result-body">
         <section className="result-rank" aria-label="랭크">
-          <p className="result-status">
-            <span>{result.cleared ? "CLEAR" : "FAILED"}</span>
-            {result.mark === "AP" && <strong className="badge badge-strong">ALL PERFECT</strong>}
-            {result.mark === "FC" && <strong className="badge">FULL COMBO</strong>}
-          </p>
-          <p className="rank" data-rank={result.rank}>
-            {result.rank}
-          </p>
+          <div className="result-art">
+            <Jacket song={song} />
+          </div>
+          <div className="result-grade">
+            <p className="result-status">
+              <span>{result.cleared ? "CLEAR" : "FAILED"}</span>
+              {result.mark === "AP" && <strong className="badge badge-strong">ALL PERFECT</strong>}
+              {result.mark === "FC" && <strong className="badge">FULL COMBO</strong>}
+            </p>
+            <p className="rank" data-rank={result.rank}>
+              {result.rank}
+            </p>
+          </div>
         </section>
 
         <section className="result-stats" aria-label="기록">

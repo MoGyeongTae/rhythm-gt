@@ -66,7 +66,7 @@ export function DeleteSongDialog({ song: initialSong, onClose }: { song: Song; o
         <button type="button" className="button" disabled={isDeleting} onClick={close}>
           취소
         </button>
-        <button type="button" className="button button-primary" disabled={isDeleting} onClick={remove}>
+        <button type="button" className="button button-danger" disabled={isDeleting} onClick={remove}>
           {isDeleting ? "삭제하는 중" : "삭제"}
         </button>
       </footer>
