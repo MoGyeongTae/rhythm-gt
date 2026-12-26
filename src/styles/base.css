@@ -403,3 +403,38 @@ dt {
     width: 100%;
   }
 }
+
+/* 곡의 재킷. 곡 선택과 결과가 함께 쓰고, 크기는 감싼 칸이 정한다. */
+.jacket {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 이미지가 없는 곡의 커버 */
+.jacket-art {
+  background: #22314f;
+}
+
+.jacket-disc {
+  fill: #1a263f;
+}
+
+.jacket-line {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.2;
+}
+
+.jacket-label {
+  fill: #f4f5f7;
+}
+
+.jacket-ink {
+  fill: #93a3c4;
+}
+
+.jacket-accent {
+  fill: #4a6be0;
+}

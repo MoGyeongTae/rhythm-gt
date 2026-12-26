@@ -160,7 +160,7 @@ src/
 │       ├── parseOsu.ts      # .osu 읽기
 │       ├── convert.ts       # 노트 정리, 대표 BPM, 레벨
 │       └── measureAudio.ts  # 디코딩해 길이 재기
-├── components/ui/           # 대화상자 버튼, 슬라이더, 토글, 두 칸 선택, 판정 수
+├── components/ui/           # 대화상자 버튼, 슬라이더, 토글, 두 칸 선택, 판정 수, 재킷
 ├── game/
 │   ├── controller.ts        # 오디오, 세션, 화면 상태 연결
 │   ├── calibrator.ts        # 싱크 보정 진행(클릭 재생, 탭 수집)
@@ -194,7 +194,7 @@ src/
 │   ├── FileDrop.tsx         # 창 전체의 파일 끌어다 놓기
 │   ├── select/              # 곡 목록, 필터 탭과 즐겨찾기, 설정 요약과 설정 창, 노트 미리보기, 곡 정보, 미리듣기, 키 설정, 싱크 보정, 곡 등록과 삭제
 │   ├── play/                # 인게임 HUD와 배경 이미지, 일시정지. PixiJS와 함께 따로 받는다
-│   └── result/              # 결과와 타이밍 분포
+│   └── result/              # 재킷과 랭크, 점수, 타이밍 분포
 ├── store/                   # 곡 목록, 화면 상태, 설정, 최고 기록, 즐겨찾기, 등록 진행
 ├── styles/                  # index.css가 공용(base)과 화면별 CSS를 불러온다. 메뉴는 밝은 톤, 플레이는 play.css가 다시 정한 어두운 톤이다. frame.css는 큰 화면에서 곡 선택과 결과를 가운데 프레임(최대 1680×1020)에 놓는다
 └── utils/                   # 표시 형식, localStorage 읽기와 쓰기, 상자 안 스크롤

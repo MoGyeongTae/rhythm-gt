@@ -1,12 +1,12 @@
 import { getNoteCount } from "../../charts/types";
 import { DialogButton } from "../../components/ui/DialogButton";
+import { Jacket } from "../../components/ui/Jacket";
 import { formatAccuracy } from "../../game/engine/scoring";
 import { useGameStore, useSelection, useVisibleSongs } from "../../store/gameStore";
 import { formatBestRank, recordKey, useRecordStore } from "../../store/recordStore";
 import { formatCount, formatMegabytes } from "../../utils/format";
 import { DeleteSongDialog } from "./DeleteSongDialog";
 import { DifficultySelect } from "./DifficultySelect";
-import { Jacket } from "./Jacket";
 import { PreviewToggle } from "./PreviewToggle";
 
 /** 고른 곡의 정보와 시작 버튼. 보이는 곡이 없어도 같은 틀을 그려 높이가 바뀌지 않는다. */

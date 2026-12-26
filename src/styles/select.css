@@ -673,13 +673,6 @@
   background: var(--badge);
 }
 
-.jacket {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .jacket-empty {
   display: flex;
   align-items: center;
@@ -687,33 +680,6 @@
   height: 100%;
   color: var(--muted);
   font-size: 13px;
-}
-
-/* 이미지가 없는 곡의 커버 */
-.jacket-art {
-  background: #22314f;
-}
-
-.jacket-disc {
-  fill: #1a263f;
-}
-
-.jacket-line {
-  fill: none;
-  stroke: #fff;
-  stroke-opacity: 0.2;
-}
-
-.jacket-label {
-  fill: #f4f5f7;
-}
-
-.jacket-ink {
-  fill: #93a3c4;
-}
-
-.jacket-accent {
-  fill: #4a6be0;
 }
 
 /* 어떤 이미지 위에서도 읽히도록 배경을 거의 불투명하게 깐다. */
