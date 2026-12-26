@@ -1,6 +1,9 @@
 # rhythm-gt
 
-웹 기반 4키 리듬게임입니다. 곡 선택, 플레이, 결과까지 이어지는 1차 MVP이고, osu!mania 4K 채보(`.osz`)를 브라우저에 등록해 플레이할 수 있습니다.
+웹 기반 4키 리듬게임입니다. 곡 선택, 플레이, 결과까지 이어지고, osu!mania 4K 채보(`.osz`)를 브라우저에 등록해 플레이할 수 있습니다.
+
+- 플레이: <https://rhythm.kanggu7.com>
+- 버전별 변경 사항: [CHANGELOG.md](./CHANGELOG.md)
 
 ## 기술 스택
 
