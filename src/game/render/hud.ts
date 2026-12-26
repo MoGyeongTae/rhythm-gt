@@ -6,7 +6,7 @@ import type { GameEvent } from "../engine/engine";
 import { JUST_WINDOW_MS, type JudgmentKind } from "../engine/judgment";
 import { STAGE_WIDTH } from "./playfield";
 import { bounce, createText, fadeOut } from "./primitives";
-import { COLOR, JUDGMENT_COLOR } from "./stageStyle";
+import { COLOR, COUNTDOWN_OUTLINE, JUDGMENT_COLOR } from "./stageStyle";
 
 /** 판정 문구. 잠시 유지한 뒤 LABEL_SEC까지 흐려진다. */
 const LABEL_HOLD_SEC = 0.2;
@@ -18,12 +18,13 @@ const COMBO_BOUNCE_SEC = 0.15;
 const COMBO_BOUNCE_SCALE = 0.15;
 /** 콤보 숫자 중심에서 COMBO 글자 중심까지 */
 const COMBO_LABEL_Y = 72;
-/** 카운트다운은 콤보 자리에 띄우고 그동안 콤보는 감춘다. 숫자마다 커졌다가 줄고, 다음 숫자 전에 흐려진다. */
-const COUNTDOWN_ALPHA = 0.9;
+/**
+ * 카운트다운은 콤보 자리에 띄우고 그동안 콤보는 감춘다. 숫자마다 커졌다가 줄고, 다음 숫자 전에 흐려진다.
+ * 흐려지기 전에는 노트가 글자 안으로 비치지 않게 불투명하다.
+ */
 const COUNTDOWN_POP_SEC = 0.18;
 const COUNTDOWN_POP_SCALE = 0.25;
 const COUNTDOWN_HOLD_SEC = 0.5;
-const READY_ALPHA = 0.55;
 const READY_FADE_SEC = 0.3;
 /** 판정선 중앙에서 글자 중심까지. 가장 큰 히트 링보다 위에 두고, PERFECT가 커지는 순간에도 FAST / SLOW와 겹치지 않게 띄운다. */
 const JUDGMENT_Y = -128;
@@ -43,6 +44,18 @@ function createLabel(text: string, fontSize: number, color: number) {
   return label;
 }
 
+/** 노트 위에 그리는 글자. 어두운 외곽선과 옅은 그림자로 노트와 떼어 놓는다. */
+function createCountdownText(text: string, fontSize: number, outlineWidth: number, fontWeight?: "400" | "700") {
+  const label = createText(text, fontSize, COLOR.text, fontWeight);
+  const { color, shadowBlur, shadowAlpha } = COUNTDOWN_OUTLINE;
+  label.style.stroke = { color, width: outlineWidth, join: "round" };
+  label.style.dropShadow = { color, alpha: shadowAlpha, blur: shadowBlur, angle: 0, distance: 0 };
+  // 그림자가 텍스처 가장자리에서 잘리지 않게 한다.
+  label.style.padding = shadowBlur * 2;
+  label.x = STAGE_WIDTH / 2;
+  return label;
+}
+
 function isJudgment(event: GameEvent): event is GameEvent & { kind: JudgmentKind } {
   return event.kind !== "tick" && event.kind !== "complete";
 }
@@ -51,8 +64,8 @@ function isJudgment(event: GameEvent): event is GameEvent & { kind: JudgmentKind
 export class Hud {
   private readonly combo = createText("", 112, COLOR.text);
   private readonly comboLabel = createText("COMBO", 13, COLOR.text, "400");
-  private readonly countdown = createText("", 112, COLOR.text);
-  private readonly ready = createText("READY", 13, COLOR.text, "400");
+  private readonly countdown = createCountdownText("", 112, COUNTDOWN_OUTLINE.numberWidth);
+  private readonly ready = createCountdownText("READY", 13, COUNTDOWN_OUTLINE.readyWidth, "400");
   /** 타격 순간에 글자를 새로 래스터하지 않도록 종류마다 미리 만든다. */
   private readonly judgments: Record<JudgmentKind, Text> = {
     perfect: createLabel("PERFECT", 30, JUDGMENT_COLOR.perfect),
@@ -68,20 +81,22 @@ export class Hud {
       text.x = STAGE_WIDTH / 2;
       text.alpha = COMBO_ALPHA;
     }
-    for (const text of [this.countdown, this.ready]) text.x = STAGE_WIDTH / 2;
   }
 
-  /** 아래에 그리는 것부터 순서대로 */
+  /** 노트 아래에 두는 글자. 아래에 그리는 것부터 순서대로 */
   get labels() {
     return [
       this.combo,
       this.comboLabel,
-      this.countdown,
-      this.ready,
       ...Object.values(this.judgments),
       this.fast,
       this.slow,
     ];
+  }
+
+  /** 노트와 이펙트보다 위에 두는 글자 */
+  get countdownLabels() {
+    return [this.countdown, this.ready];
   }
 
   layout(lineY: number) {
@@ -130,8 +145,8 @@ export class Hud {
     const age = count - leftSec;
     this.countdown.text = String(count);
     this.countdown.scale.set(1 + COUNTDOWN_POP_SCALE * Math.max(0, 1 - age / COUNTDOWN_POP_SEC) ** 2);
-    this.countdown.alpha = COUNTDOWN_ALPHA * fadeOut((age - COUNTDOWN_HOLD_SEC) / (1 - COUNTDOWN_HOLD_SEC));
-    this.ready.alpha = READY_ALPHA * Math.min(1, leftSec / READY_FADE_SEC);
+    this.countdown.alpha = fadeOut((age - COUNTDOWN_HOLD_SEC) / (1 - COUNTDOWN_HOLD_SEC));
+    this.ready.alpha = Math.min(1, leftSec / READY_FADE_SEC);
   }
 
   private updateCombo(time: number, isShown: boolean) {
