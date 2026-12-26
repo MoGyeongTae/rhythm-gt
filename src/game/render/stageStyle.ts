@@ -37,6 +37,15 @@ export const JUDGMENT_COLOR: Record<JudgmentKind, number> = {
   miss: 0xe0444f,
 };
 
+/** 노트 위에 뜨는 카운트다운 글자의 외곽선과 그림자. 흰 노트와 겹쳐도 글자의 윤곽이 남는다. */
+export const COUNTDOWN_OUTLINE = {
+  color: COLOR.background,
+  numberWidth: 8,
+  readyWidth: 4,
+  shadowBlur: 6,
+  shadowAlpha: 0.6,
+} as const;
+
 export type LaneStyle = {
   color: number;
   /** 키 빔의 알파. 흰 레인은 같은 알파에서 훨씬 밝아 보여 더 낮춘다. */

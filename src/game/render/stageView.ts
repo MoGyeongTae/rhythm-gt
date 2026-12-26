@@ -36,7 +36,7 @@ export class StageView {
   private lineY = 0;
 
   constructor() {
-    // 글자는 노트를 가리지 않게 노트 아래에 둔다.
+    // 콤보와 판정 글자는 노트를 가리지 않게 노트 아래에, 카운트다운은 노트에 가려지지 않게 맨 위에 둔다.
     this.root.addChild(
       this.frame,
       this.notes.barLines,
@@ -48,6 +48,7 @@ export class StageView {
       this.gear.judgeLine,
       this.notes.holdBarRoot,
       this.hitEffects.root,
+      ...this.hud.countdownLabels,
     );
   }
 
