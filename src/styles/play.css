@@ -1,21 +1,11 @@
 /* 인게임 */
 
-/* 창 크기가 바뀌거나 화면을 당겨 .play 바깥이 드러나도 메뉴의 밝은 배경이 보이지 않게 한다. */
+/* 색은 PlayScreen이 stageStyle.ts의 상수로 넣는다. 여기에는 색을 직접 적지 않는다. */
 :root:has(.play) {
-  background: #080914;
   color-scheme: dark;
 }
 
 .play {
-  /* 메뉴의 밝은 톤이 새지 않도록, 함께 쓰는 버튼과 슬라이더가 읽는 색을 모두 다시 정한다. */
-  --bg: #080914;
-  --text: #f2efe9;
-  --muted: #8a867e;
-  --accent: #38e8ff;
-  --hairline: #27272c;
-  --primary: var(--accent);
-  --primary-text: var(--bg);
-  --primary-hover: #fff;
   color-scheme: dark;
 
   position: relative;
@@ -27,6 +17,11 @@
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
+}
+
+/* 코발트 버튼과 판 위에서 모두 또렷하도록 포커스는 흰색으로 두른다. */
+.play :focus-visible {
+  outline-color: var(--text);
 }
 
 /* 재킷 배경. 이미지를 다 읽기 전에는 자리만 잡고 보이지 않는다. */
@@ -55,6 +50,16 @@
 .backdrop-dim {
   position: absolute;
   inset: 0;
+  background: var(--bg);
+}
+
+/* 밝은 이미지 위에서도 진행 바가 보이게 받친다. */
+.play[data-backdrop="true"]::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--bg);
 }
 
 .progress {
@@ -88,10 +93,22 @@
   padding: 56px 56px var(--deck-margin);
 }
 
-/* 밝은 이미지에 가장 옅은 어둡기를 써도 읽히도록 흐린 글자를 밝히고 그림자를 둔다. */
+/*
+ * 밝은 이미지에 가장 옅은 어둡기를 써도 읽히도록 보조 글자를 밝히고 글자 뒤에 반투명한 판을 깐다.
+ * 판은 번짐 없는 그림자로 넓혀 글자의 자리를 바꾸지 않는다.
+ */
 .play[data-backdrop="true"] .play-side {
-  --muted: #e0dcd4;
-  text-shadow: 0 1px 2px rgba(8, 9, 20, 0.85), 0 0 10px rgba(8, 9, 20, 0.6);
+  --muted: var(--muted-on-image);
+  --plate: color-mix(in srgb, var(--bg) 66%, transparent);
+}
+
+.play[data-backdrop="true"] .play-side > * {
+  background: var(--plate);
+  box-shadow: 0 0 0 12px var(--plate);
+}
+
+.play-score > div {
+  width: fit-content;
 }
 
 .play-info {
@@ -161,13 +178,23 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 32px;
-  background: rgba(8, 9, 20, 0.86);
+  --pause-dim: color-mix(in srgb, var(--bg) 80%, transparent);
+  background: var(--pause-dim);
+}
+
+/* 판정선과 노트가 글자에 비치지 않게 불투명하다. */
+.pause-panel {
+  display: grid;
+  gap: 28px;
+  width: min(304px, calc(100% - 48px));
+  padding: 32px;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
 }
 
 /* 데크 아래 여백은 덮지 않아 옆 패널처럼 배경 어둡기가 바로 보인다. */
 .play[data-backdrop="true"] .pause {
-  background: linear-gradient(rgba(8, 9, 20, 0.86) 0 0) top / 100% calc(100% - var(--deck-margin)) no-repeat;
+  background: linear-gradient(var(--pause-dim) 0 0) top / 100% calc(100% - var(--deck-margin)) no-repeat;
 }
 
 .pause-message {
@@ -189,13 +216,11 @@
 .pause-settings {
   display: grid;
   gap: 16px;
-  width: min(240px, calc(100% - 48px));
 }
 
 .pause-menu {
   display: grid;
   gap: 8px;
-  width: min(240px, calc(100% - 48px));
 }
 
 .pause-menu .button {
@@ -204,6 +229,11 @@
   justify-content: space-between;
   height: 44px;
   padding: 0 16px;
+  border-radius: 0;
+}
+
+.pause-menu .button-primary {
+  border-color: var(--accent);
 }
 
 .pause-menu .button:not(.button-primary) {
@@ -212,7 +242,7 @@
 
 .pause-menu .button:not(.button-primary):hover,
 .pause-menu .button:not(.button-primary):focus-visible {
-  border-color: var(--text);
+  border-color: var(--accent);
   color: var(--text);
 }
 

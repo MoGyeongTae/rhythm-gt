@@ -3,7 +3,6 @@ import { useSettingsStore } from "../../store/settingsStore";
 import { controller } from "../controller";
 import { formatKeyCode } from "../engine/laneKeys";
 import {
-  COLOR,
   DECK_BOTTOM,
   DECK_TOP,
   JUDGE_LINE_HEIGHT,
@@ -11,28 +10,34 @@ import {
   KEYCAP_Y,
   LANES,
   LANE_WIDTH,
+  MONO_FONT_FAMILY,
   STAGE_WIDTH,
   laneCenterX,
 } from "./playfield";
 import { createRect, createText, fadeOut } from "./primitives";
-import { LINE_GLOW_ALPHA, LINE_GLOW_HEIGHT, LINE_HALO_ALPHA, LINE_HALO_HEIGHT } from "./stageStyle";
+import {
+  COLOR,
+  JUDGMENT_COLOR,
+  LINE_GLOW_ALPHA,
+  LINE_GLOW_HEIGHT,
+  LINE_HALO_ALPHA,
+  LINE_HALO_HEIGHT,
+  type LaneStyle,
+} from "./stageStyle";
 import type { EffectTextures } from "./textures";
 
-const KEYCAP_RADIUS = 6;
+const KEYCAP_RADIUS = 3;
+/** 키캡 아래 컬러 바의 좌우 여백 */
+const KEYCAP_BAR_INSET = 6;
 /** 키캡 글자의 최대 폭. Num0처럼 긴 이름은 여기에 맞춰 줄인다. */
 const KEYCAP_LABEL_WIDTH = KEYCAP_SIZE - 14;
 const KEYCAP_TRAVEL = 3;
-/** 누른 키캡을 채우는 레인 색의 알파 */
-const KEYCAP_LIGHT_ALPHA = 0.86;
 const BEAM_HEIGHT = 420;
-const BEAM_ALPHA = 0.41;
 const BEAM_FADE_MS = 140;
 const MISS_FLASH_SEC = 0.28;
-const DECK_RADIUS = 8;
 /** 키캡 아래 띠에 적는 기어 이름과 배속의 중심 */
 const DECK_LABEL_Y = DECK_BOTTOM - 11;
 const DECK_LABEL_INSET = 14;
-const DECK_LABEL_ALPHA = 0.45;
 
 /** 키캡, 기어 데크, 키 빔, 판정선, 미스 플래시. 노트 위아래로 나뉘어 그려지므로 층을 따로 내놓는다. */
 export class Gear {
@@ -55,31 +60,34 @@ export class Gear {
       return beam;
     });
     const { laneKeys, speed } = useSettingsStore.getState();
-    this.keycaps = LANES.map(({ lane, color }) =>
-      this.createKeycap(laneCenterX(lane), color, formatKeyCode(laneKeys[lane])),
+    this.keycaps = LANES.map(({ lane, ...style }) =>
+      this.createKeycap(laneCenterX(lane), style, formatKeyCode(laneKeys[lane])),
     );
     this.missFlashes = LANES.map(({ lane }) => {
-      const rise = this.createRise(COLOR.miss, 110);
-      const edge = createRect(COLOR.miss, LANE_WIDTH, 6);
+      const rise = this.createRise(JUDGMENT_COLOR.miss, 110);
+      const edge = createRect(JUDGMENT_COLOR.miss, LANE_WIDTH, 6);
       for (const part of [rise, edge]) part.x = laneCenterX(lane);
       return { rise, edge };
     });
 
     const glow = new Sprite({
       texture: this.textures.band,
-      tint: COLOR.cyan,
+      tint: COLOR.cobalt,
       anchor: 0.5,
       alpha: LINE_GLOW_ALPHA,
     });
     glow.blendMode = "add";
     glow.setSize(STAGE_WIDTH, LINE_GLOW_HEIGHT);
-    const halo = createRect(COLOR.cyan, STAGE_WIDTH, LINE_HALO_HEIGHT);
+    const halo = createRect(COLOR.cobalt, STAGE_WIDTH, LINE_HALO_HEIGHT);
     halo.alpha = LINE_HALO_ALPHA;
-    const line = createRect(0xffffff, STAGE_WIDTH, JUDGE_LINE_HEIGHT);
+    const line = createRect(COLOR.judgeLine, STAGE_WIDTH, JUDGE_LINE_HEIGHT);
     for (const part of [glow, halo, line]) part.x = STAGE_WIDTH / 2;
 
     this.keyArea.addChild(
-      new Graphics().rect(0, 0, STAGE_WIDTH, DECK_TOP).fill(COLOR.background),
+      new Graphics()
+        .rect(0, 0, STAGE_WIDTH, DECK_TOP)
+        .fill(COLOR.lane)
+        .stroke({ width: 1, color: COLOR.hairline, alignment: 1 }),
       ...createDeck(speed),
       ...this.keycaps.map(({ body }) => body),
       glow,
@@ -106,17 +114,17 @@ export class Gear {
     return sprite;
   }
 
-  private createKeycap(x: number, color: number, text: string) {
+  private createKeycap(x: number, { color, keyBar }: LaneStyle, text: string) {
     const half = KEYCAP_SIZE / 2;
     const cap = new Graphics()
       .roundRect(-half, -half, KEYCAP_SIZE, KEYCAP_SIZE, KEYCAP_RADIUS)
       .fill(COLOR.keycap)
-      .stroke({ width: 1, color: COLOR.line, alpha: 0.4, alignment: 1 })
-      .rect(-half + KEYCAP_RADIUS, half - 4, KEYCAP_SIZE - KEYCAP_RADIUS * 2, 2)
-      .fill({ color, alpha: 0.8 });
+      .stroke({ width: 1, color: COLOR.keycapBorder, alignment: 1 })
+      .rect(-half + KEYCAP_BAR_INSET, half - 6, KEYCAP_SIZE - KEYCAP_BAR_INSET * 2, 2)
+      .fill(keyBar);
     const light = new Graphics().roundRect(-half, -half, KEYCAP_SIZE, KEYCAP_SIZE, KEYCAP_RADIUS).fill(color);
     // 글자색은 tint로 바꾸므로 흰색으로 그려 둔다.
-    const label = createText(text, 24, 0xffffff);
+    const label = createText(text, 24, COLOR.white);
     label.scale.set(Math.min(1, KEYCAP_LABEL_WIDTH / label.width));
     const body = new Container({ x, y: KEYCAP_Y });
     body.addChild(cap, light, label);
@@ -125,14 +133,14 @@ export class Gear {
 
   private updateKeys() {
     const now = performance.now();
-    for (const { lane } of LANES) {
+    for (const { lane, beamAlpha, pressedText } of LANES) {
       const light = controller.held[lane] ? 1 : fadeOut((now - controller.releasedAt[lane]) / BEAM_FADE_MS);
-      this.beams[lane].alpha = light * BEAM_ALPHA;
+      this.beams[lane].alpha = light * beamAlpha;
 
       const keycap = this.keycaps[lane];
       keycap.body.y = KEYCAP_Y + KEYCAP_TRAVEL * light;
-      keycap.light.alpha = light * KEYCAP_LIGHT_ALPHA;
-      keycap.label.tint = light > 0.5 ? COLOR.lane : COLOR.text;
+      keycap.light.alpha = light;
+      keycap.label.tint = light > 0.5 ? pressedText : COLOR.keycapText;
     }
   }
 
@@ -150,40 +158,19 @@ export class Gear {
   }
 }
 
-/** 키캡을 받치는 판. 상단 구분선과 테두리, 아래 모서리만 둥근 모양, 옅은 그림자만 두고 꾸밈은 줄인다. */
+/** 키캡을 받치는 판. 직각 1px 테두리와 기어 이름, 배속만 둔다. */
 function createDeck(speed: number) {
-  const height = DECK_BOTTOM - DECK_TOP;
-  const shadow = new Graphics();
-  for (let i = 1; i <= 3; i += 1) {
-    shadow.roundRect(0, DECK_TOP, STAGE_WIDTH, height + i * 2, DECK_RADIUS + i).fill({ color: 0x000000, alpha: 0.14 });
-  }
   const panel = new Graphics()
-    .moveTo(0, DECK_TOP)
-    .lineTo(STAGE_WIDTH, DECK_TOP)
-    .lineTo(STAGE_WIDTH, DECK_BOTTOM - DECK_RADIUS)
-    .arcTo(STAGE_WIDTH, DECK_BOTTOM, STAGE_WIDTH - DECK_RADIUS, DECK_BOTTOM, DECK_RADIUS)
-    .lineTo(DECK_RADIUS, DECK_BOTTOM)
-    .arcTo(0, DECK_BOTTOM, 0, DECK_BOTTOM - DECK_RADIUS, DECK_RADIUS)
-    .closePath()
+    .rect(0, DECK_TOP, STAGE_WIDTH, DECK_BOTTOM - DECK_TOP)
     .fill(COLOR.deck)
-    .stroke({ width: 1, color: COLOR.line, alpha: 0.16, alignment: 1 })
-    .rect(0, DECK_TOP, STAGE_WIDTH, 1)
-    .fill({ color: COLOR.line, alpha: 0.32 });
+    .stroke({ width: 1, color: COLOR.hairline, alignment: 1 });
 
-  const name = createText("4K GEAR", 10, COLOR.line);
+  const name = createText("4K GEAR", 11, COLOR.muted, "400", MONO_FONT_FAMILY);
   name.anchor.set(0, 0.5);
   name.position.set(DECK_LABEL_INSET, DECK_LABEL_Y);
-  const speedLabel = createText(`${speed.toFixed(2)}x`, 10, COLOR.line);
+  const speedLabel = createText(`${speed.toFixed(2)}x`, 11, COLOR.muted, "400", MONO_FONT_FAMILY);
   speedLabel.anchor.set(1, 0.5);
   speedLabel.position.set(STAGE_WIDTH - DECK_LABEL_INSET, DECK_LABEL_Y);
-  for (const label of [name, speedLabel]) {
-    label.style.letterSpacing = 1.5;
-    label.alpha = DECK_LABEL_ALPHA;
-  }
-  const accentStart = DECK_LABEL_INSET + name.width + 12;
-  const accentEnd = STAGE_WIDTH - DECK_LABEL_INSET - speedLabel.width - 12;
-  const accent = new Graphics()
-    .rect(accentStart, DECK_LABEL_Y, accentEnd - accentStart, 1)
-    .fill({ color: COLOR.cyan, alpha: 0.2 });
-  return [shadow, panel, accent, name, speedLabel];
+  for (const label of [name, speedLabel]) label.style.letterSpacing = 1;
+  return [panel, name, speedLabel];
 }

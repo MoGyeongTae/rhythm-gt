@@ -2,7 +2,6 @@ import type { CSSProperties } from "react";
 import type { Lane } from "../../charts/types";
 import {
   BODY_WIDTH,
-  COLOR,
   JUDGE_LINE_HEIGHT,
   LANES,
   LANE_WIDTH,
@@ -13,11 +12,9 @@ import {
   type NoteThickness,
 } from "../../game/render/playfield";
 import {
-  BODY_ALPHA,
   BODY_EDGE,
-  BODY_FILL_ALPHA,
-  BODY_GLOW_ALPHA,
-  BODY_GLOW_BLUR,
+  BODY_IDLE,
+  COLOR,
   LINE_GLOW_ALPHA,
   LINE_GLOW_HEIGHT,
   LINE_GLOW_STOPS,
@@ -31,6 +28,7 @@ import {
   NOTE_SHEEN_ALPHA,
   SEPARATOR_ALPHA,
   TAIL_RADIUS,
+  cssColor,
 } from "../../game/render/stageStyle";
 
 /** 보여 줄 노트. y는 판정선에서 위로 잰 노트 중심이고, endY가 있으면 롱노트다. */
@@ -44,9 +42,6 @@ const NOTES: ReadonlyArray<{ lane: Lane; y: number; endY?: number }> = [
 /** 스테이지 px를 미리보기 크기로 줄인다. */
 const px = (length: number) => `calc(${length} * var(--stage-px))`;
 
-const rgb = (color: number, alpha = 1) =>
-  `rgb(${color >> 16} ${(color >> 8) & 0xff} ${color & 0xff} / ${alpha})`;
-
 /** 가로 중심이 x이고 아래 끝이 판정선에서 bottom만큼 위인 상자 */
 const box = (x: number, bottom: number, width: number, height: number): CSSProperties => ({
   left: px(x - width / 2),
@@ -55,15 +50,18 @@ const box = (x: number, bottom: number, width: number, height: number): CSSPrope
   height: px(height),
 });
 
+/** 양 끝은 레인 외곽선, 나머지는 레인 구분선이다. */
+const isEdge = (index: number) => index === 0 || index === LANES.length;
+
 const lineBox = (height: number) => box(STAGE_WIDTH / 2, -height / 2, STAGE_WIDTH, height);
 
 const NOTE_SHADING = [
-  `linear-gradient(${rgb(0xffffff, NOTE_HIGHLIGHT_ALPHA)} ${px(NOTE_HIGHLIGHT_HEIGHT)}, transparent 0)`,
-  `linear-gradient(${rgb(0xffffff, NOTE_SHEEN_ALPHA)}, ${rgb(0xffffff, 0)} 50%, ${rgb(0, 0)} 50%, ${rgb(0, NOTE_SHADE_ALPHA)})`,
+  `linear-gradient(${cssColor(COLOR.white, NOTE_HIGHLIGHT_ALPHA)} ${px(NOTE_HIGHLIGHT_HEIGHT)}, transparent 0)`,
+  `linear-gradient(${cssColor(COLOR.white, NOTE_SHEEN_ALPHA)}, ${cssColor(COLOR.white, 0)} 50%, ${cssColor(0, 0)} 50%, ${cssColor(0, NOTE_SHADE_ALPHA)})`,
 ].join(", ");
 
 const LINE_GLOW = `linear-gradient(${LINE_GLOW_STOPS.map(
-  ([offset, alpha]) => `${rgb(COLOR.cyan, alpha * LINE_GLOW_ALPHA)} ${offset * 100}%`,
+  ([offset, alpha]) => `${cssColor(COLOR.cobalt, alpha * LINE_GLOW_ALPHA)} ${offset * 100}%`,
 ).join(", ")})`;
 
 function noteStyle(lane: Lane, y: number, thickness: NoteThickness): CSSProperties {
@@ -72,25 +70,19 @@ function noteStyle(lane: Lane, y: number, thickness: NoteThickness): CSSProperti
   return {
     ...box(laneCenterX(lane), y - height / 2, NOTE_WIDTH, height),
     borderRadius: px(radius),
-    background: `${NOTE_SHADING}, ${rgb(color)}`,
-    boxShadow: `0 0 ${px(NOTE_GLOW_BLUR)} ${rgb(color, NOTE_GLOW_ALPHA)}`,
+    background: `${NOTE_SHADING}, ${cssColor(color)}`,
+    boxShadow: `0 0 ${px(NOTE_GLOW_BLUR)} ${cssColor(color, NOTE_GLOW_ALPHA)}`,
   };
 }
 
 /** 아래 끝의 테두리는 노트 머리에 가려진다. */
 function bodyStyle(lane: Lane, y: number, endY: number): CSSProperties {
   const { color } = LANES[lane];
-  const glow = rgb(color, BODY_GLOW_ALPHA);
   return {
     ...box(laneCenterX(lane), y, BODY_WIDTH, endY - y),
     borderRadius: `${px(TAIL_RADIUS)} ${px(TAIL_RADIUS)} 0 0`,
-    background: rgb(color, BODY_FILL_ALPHA),
-    boxShadow: [
-      `inset 0 0 0 ${px(BODY_EDGE)} ${rgb(color)}`,
-      `inset 0 0 ${px(BODY_GLOW_BLUR)} ${px(BODY_EDGE)} ${glow}`,
-      `0 0 ${px(BODY_GLOW_BLUR)} ${glow}`,
-    ].join(", "),
-    opacity: BODY_ALPHA,
+    border: `${px(BODY_EDGE)} solid ${cssColor(color, BODY_IDLE.edgeAlpha)}`,
+    background: `${cssColor(color, BODY_IDLE.fillAlpha)} padding-box`,
   };
 }
 
@@ -100,14 +92,13 @@ function bodyStyle(lane: Lane, y: number, endY: number): CSSProperties {
  */
 export function NotePreview({ thickness }: { thickness: NoteThickness }) {
   return (
-    <div className="note-preview" style={{ background: rgb(COLOR.background) }} aria-hidden="true">
+    <div className="note-preview" style={{ background: cssColor(COLOR.lane) }} aria-hidden="true">
       <div className="note-preview-stage" style={{ "--stage-width": STAGE_WIDTH } as CSSProperties}>
-        <i className="note-preview-lanes" style={{ background: rgb(COLOR.lane) }} />
         {Array.from({ length: LANES.length + 1 }, (_, i) => (
           <i
             key={i}
             className="note-preview-separator"
-            style={{ left: `min(${px(i * LANE_WIDTH)}, 100% - 1px)`, background: rgb(COLOR.line, SEPARATOR_ALPHA) }}
+            style={{ left: `min(${px(i * LANE_WIDTH)}, 100% - 1px)`, background: isEdge(i) ? cssColor(COLOR.hairline) : cssColor(COLOR.white, SEPARATOR_ALPHA) }}
           />
         ))}
         <i style={{ ...lineBox(LINE_GLOW_HEIGHT), background: LINE_GLOW }} />
@@ -117,8 +108,8 @@ export function NotePreview({ thickness }: { thickness: NoteThickness }) {
             <i className="note-preview-note" style={noteStyle(lane, y, thickness)} />
           </span>
         ))}
-        <i style={{ ...lineBox(LINE_HALO_HEIGHT), background: rgb(COLOR.cyan, LINE_HALO_ALPHA) }} />
-        <i style={{ ...lineBox(JUDGE_LINE_HEIGHT), background: "#fff" }} />
+        <i style={{ ...lineBox(LINE_HALO_HEIGHT), background: cssColor(COLOR.cobalt, LINE_HALO_ALPHA) }} />
+        <i style={{ ...lineBox(JUDGE_LINE_HEIGHT), background: cssColor(COLOR.judgeLine) }} />
       </div>
     </div>
   );

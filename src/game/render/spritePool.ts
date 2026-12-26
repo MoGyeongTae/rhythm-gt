@@ -24,7 +24,6 @@ export class SpritePool {
     this.used += 1;
     sprite.texture = texture;
     sprite.scale.set(1);
-    sprite.rotation = 0;
     sprite.tint = tint;
     sprite.alpha = alpha;
     sprite.visible = true;
