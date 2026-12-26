@@ -5,7 +5,8 @@ import { useKeyDown } from "../../hooks/useKeyDown";
 import { getSelection, useGameStore } from "../../store/gameStore";
 import { loadPlayScreen } from "../play/loadPlayScreen";
 import { toggleFavorite } from "./favoriteActions";
-import { ImportPanel } from "./ImportPanel";
+import { ImportStatus } from "./ImportStatus";
+import { SelectHeader } from "./SelectHeader";
 import { SettingsDialog } from "./SettingsDialog";
 import { SettingsSummary } from "./SettingsSummary";
 import { SongDetail } from "./SongDetail";
@@ -48,19 +49,25 @@ export function SelectScreen() {
 
   return (
     <main className="select">
-      <section className="select-list" aria-label="곡 목록">
-        <ImportPanel>
-          <DialogButton className="head-button" disabled={isLoading} dialog={settingsDialog}>
-            설정
-          </DialogButton>
-        </ImportPanel>
-        <SongFilterTabs />
-        <TrackList />
-        <p className="select-keys">↑ ↓ 곡 선택&emsp;← → 난이도&emsp;Enter 시작&emsp;F 즐겨찾기</p>
-        <SettingsSummary disabled={isLoading} dialog={settingsDialog} />
-      </section>
+      <SelectHeader>
+        <DialogButton className="head-button" disabled={isLoading} dialog={settingsDialog}>
+          설정
+        </DialogButton>
+      </SelectHeader>
 
-      <SongDetail onStart={start} />
+      <div className="select-body">
+        <SongDetail onStart={start} />
+        <section className="select-list" aria-label="곡 목록">
+          <div className="filter-bar">
+            <SongFilterTabs />
+            <p className="select-keys">↑↓ 선택 · ←→ 난이도 · F 즐겨찾기</p>
+          </div>
+          <TrackList />
+          <ImportStatus />
+        </section>
+      </div>
+
+      <SettingsSummary disabled={isLoading} dialog={settingsDialog} />
     </main>
   );
 }

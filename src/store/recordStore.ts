@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { Chart, Song } from "../charts/types";
 import type { SessionResult } from "../game/engine/engine";
-import { calcRank, type ClearMark } from "../game/engine/scoring";
+import { calcRank, RANKS, type ClearMark, type Rank } from "../game/engine/scoring";
 import { readJson, writeJson } from "../utils/storage";
 
 const STORAGE_KEY = "rhythm-gt:records:v1";
@@ -40,6 +40,15 @@ export function recordKey(song: Song, { id, version }: Chart) {
 export function formatBestRank({ accuracy, mark }: BestRecord) {
   const rank = calcRank(accuracy, mark);
   return mark ? `${rank} · ${mark}` : rank;
+}
+
+/** 곡의 모든 난이도에서 가장 높은 랭크. 기록이 없으면 null. */
+export function getBestRank(records: Records, song: Song): Rank | null {
+  const ranks = song.charts.flatMap((chart) => {
+    const best = records[recordKey(song, chart)];
+    return best ? calcRank(best.accuracy, best.mark) : [];
+  });
+  return RANKS.find((rank) => ranks.includes(rank)) ?? null;
 }
 
 /** 마크가 없거나 잘못됐으면 마크 없음으로 본다. 다른 항목에서 추측하지 않는다. */

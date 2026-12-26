@@ -1,6 +1,8 @@
 import type { JudgmentKind, TimingKind } from "./judgment";
 
-export type Rank = "S+" | "S" | "A" | "B" | "C" | "D";
+/** 높은 순서 */
+export const RANKS = ["S+", "S", "A", "B", "C", "D"] as const;
+export type Rank = (typeof RANKS)[number];
 export type JudgmentCounts = Record<JudgmentKind, number>;
 export type TimingCounts = Record<TimingKind, number>;
 /** AP: ALL PERFECT. FC: FULL COMBO. 둘 중 높은 하나만 갖는다. */

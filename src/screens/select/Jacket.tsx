@@ -4,36 +4,42 @@ import { useJacketUrl } from "../../hooks/useJacketUrl";
 
 type Preset = Extract<JacketData, { type: "preset" }>["preset"];
 
+/** 640×360. 칸을 가득 채우도록 가장자리가 잘리므로 중요한 모양은 가운데에 둔다. */
 const ART: Record<Preset, React.ReactNode> = {
   rings: (
     <>
-      {[34, 62, 90, 118, 146].map((radius) => (
-        <circle key={radius} className="jacket-line" cx="200" cy="200" r={radius} />
+      <circle className="jacket-disc" cx="400" cy="180" r="236" />
+      {[236, 214, 192, 170, 148, 126, 104, 82].map((radius) => (
+        <circle key={radius} className="jacket-line" cx="400" cy="180" r={radius} />
       ))}
-      <path className="jacket-accent" d="M200 54a146 146 0 0 1 146 146h-28a118 118 0 0 0-118-118z" />
-      <circle className="jacket-ink" cx="200" cy="200" r="10" />
+      <path className="jacket-accent" d="M400 32a148 148 0 0 1 148 148h-22a126 126 0 0 0-126-126z" />
+      <circle className="jacket-label" cx="400" cy="180" r="56" />
+      <circle className="jacket-accent" cx="400" cy="180" r="6" />
     </>
   ),
   horizon: (
     <>
-      <circle className="jacket-accent" cx="268" cy="150" r="62" />
-      {[212, 222, 236, 254, 276, 302, 332].map((y) => (
-        <path key={y} className="jacket-line jacket-line-strong" d={`M40 ${y}H360`} />
+      <circle className="jacket-accent" cx="410" cy="142" r="64" />
+      <path className="jacket-disc" d="M0 178h640v182H0z" />
+      <path className="jacket-ink" d="M0 176h640v3H0z" />
+      {[188, 200, 215, 233, 254, 278, 305, 335].map((y) => (
+        <path key={y} className="jacket-line" d={`M0 ${y}H640`} />
       ))}
-      <path className="jacket-ink" d="M40 206h320v4H40z" />
+      <path className="jacket-label" d="M346 215h128v3H346zM362 233h96v3H362zM382 254h56v3H382z" />
     </>
   ),
   stairs: (
     <>
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((step) => (
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((step) => (
+        <path key={step} className="jacket-line" d={`M${step * 64} ${312 - step * 28}V360`} />
+      ))}
+      <path className="jacket-disc" d="M384 144h64v216h-64z" />
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((step) => (
         <path
           key={step}
-          className={step === 5 ? "jacket-accent" : "jacket-ink"}
-          d={`M${40 + step * 40} ${330 - step * 36}h40v8h-40z`}
+          className={step === 6 ? "jacket-accent" : "jacket-ink"}
+          d={`M${step * 64} ${312 - step * 28}h64v6h-64z`}
         />
-      ))}
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((step) => (
-        <path key={step} className="jacket-line" d={`M${60 + step * 40} ${338 - step * 36}V360`} />
       ))}
     </>
   ),
@@ -63,7 +69,13 @@ export function Jacket({ song: { title, jacket } }: { song: Song }) {
     );
   }
   return (
-    <svg className="jacket" viewBox="0 0 400 400" role="img" aria-label={label}>
+    <svg
+      className="jacket jacket-art"
+      viewBox="0 0 640 360"
+      preserveAspectRatio="xMidYMid slice"
+      role="img"
+      aria-label={label}
+    >
       {ART[jacket.type === "preset" ? jacket.preset : FALLBACK]}
     </svg>
   );

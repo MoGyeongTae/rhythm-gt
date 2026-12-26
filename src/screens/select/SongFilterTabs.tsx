@@ -13,7 +13,7 @@ export function SongFilterTabs() {
   ] as const;
 
   return (
-    <div className="tabs" role="group" aria-label="곡 필터">
+    <div className="filter-tabs" role="group" aria-label="곡 필터">
       {tabs.map(({ filter, label }) => (
         <button
           key={filter}

@@ -3,32 +3,38 @@ import { importFiles } from "../../library/library";
 import { useGameStore } from "../../store/gameStore";
 import { useImportStore } from "../../store/importStore";
 import { useLibraryStore } from "../../store/libraryStore";
-import { formatMegabytes } from "../../utils/format";
+import { formatCount, formatMegabytes } from "../../utils/format";
 
-/** 제목 줄의 곡 추가 버튼과, 목록 사이의 빈 줄에 보이는 진행과 결과. children은 제목 줄 끝에 놓는다. */
-export function ImportPanel({ children }: { children: ReactNode }) {
+/** 로고와 라이브러리 요약, 곡 추가 버튼. children은 곡 추가 버튼 옆에 놓는다. */
+export function SelectHeader({ children }: { children: ReactNode }) {
   const songs = useLibraryStore((state) => state.songs);
   const isLoading = useGameStore((state) => state.isLoading);
-  const { progress, message, dismiss } = useImportStore();
+  const isImporting = useImportStore((state) => state.progress !== null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const imported = songs.flatMap((song) => song.imported ?? []);
   const totalBytes = imported.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0);
+  const summary = ["LIBRARY", `${formatCount(songs.length)} TRACKS`];
+  if (imported.length > 0) summary.push(formatMegabytes(totalBytes));
 
   return (
-    <>
-      <header className="select-head">
-        <h1>rhythm-gt</h1>
-        {imported.length > 0 && (
-          <p>
-            커스텀 {imported.length}곡 · {formatMegabytes(totalBytes)}
-          </p>
-        )}
+    <header className="select-head">
+      <h1 className="brand">
+        <span className="brand-mark" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+        RHYTHM GT <span className="brand-badge">4K</span>
+      </h1>
+      <p className="mono-label">{summary.join(" · ")}</p>
+      <div className="select-head-actions">
         <button
           type="button"
           className="head-button"
           data-own-enter
-          disabled={progress !== null || isLoading}
+          disabled={isImporting || isLoading}
           onClick={() => inputRef.current?.click()}
         >
           + .osz 추가
@@ -50,20 +56,7 @@ export function ImportPanel({ children }: { children: ReactNode }) {
           }}
         />
         {children}
-      </header>
-
-      <div className="import-status">
-        <p role="status">
-          {progress !== null && `곡을 등록하고 있습니다 · ${progress}`}
-          {message && !message.isError && message.text}
-        </p>
-        <p role="alert">{message?.isError && message.text}</p>
-        {message && (
-          <button type="button" data-own-enter onClick={dismiss}>
-            닫기
-          </button>
-        )}
       </div>
-    </>
+    </header>
   );
 }

@@ -1,19 +1,29 @@
+/*
+ * 메뉴(곡 선택, 설정, 결과)의 밝은 톤. 플레이 화면은 play.css의 .play가 같은 이름을 어두운 값으로 다시 정한다.
+ * 여기에 색을 더하고 플레이 화면과 함께 쓰면 .play에도 적는다.
+ */
 :root {
-  --bg: #111113;
-  --surface: #17171a;
-  --sunken: #0c0c0e;
-  --badge: #202024;
-  --text: #f4f4f5;
-  --muted: #808088;
-  --accent: #f4f4f5;
-  --hairline: #27272c;
-  --fast: #60a5fa;
-  --just: #e4e4e7;
-  --slow: #fb923c;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --sunken: #f4f5f7;
+  --badge: #e9ecf1;
+  --row-active: #e5ebf6;
+  --text: #12141a;
+  --muted: #5f6777;
+  --accent: #2448c8;
+  --hairline: #cfd5df;
+  --row-line: #dde2ea;
+  --star-off: #7a8292;
+  --primary: #12141a;
+  --primary-text: #f4f5f7;
+  --primary-hover: #2448c8;
+  --danger: #b91c1c;
+  --danger-hover: #991b1b;
+  --mono: ui-monospace, "SF Mono", Consolas, "Apple SD Gothic Neo", "Malgun Gothic", monospace;
 
   font: 15px/1.5 "Helvetica Neue", Helvetica, Arial, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   font-variant-numeric: tabular-nums;
-  color-scheme: dark;
+  color-scheme: light;
   color: var(--text);
   background: var(--bg);
   accent-color: var(--accent);
@@ -28,6 +38,7 @@
 
 body,
 h1,
+h2,
 p,
 ol,
 dl,
@@ -61,6 +72,22 @@ button:disabled {
   outline-offset: 2px;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mono-label {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
 .label,
 dt {
   color: var(--muted);
@@ -85,14 +112,25 @@ dt {
 }
 
 .button-primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--bg);
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-text);
 }
 
 .button-primary:hover:enabled {
-  border-color: #fff;
-  background: #fff;
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+}
+
+.button-danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+.button-danger:hover:enabled {
+  border-color: var(--danger-hover);
+  background: var(--danger-hover);
 }
 
 .button:disabled {
@@ -252,7 +290,7 @@ dt {
   position: relative;
   border-color: var(--accent);
   background: var(--accent);
-  color: var(--bg);
+  color: #fff;
   pointer-events: none;
 }
 
@@ -297,7 +335,7 @@ dt {
 }
 
 .dialog::backdrop {
-  background: rgba(0, 0, 0, 0.64);
+  background: rgba(18, 20, 26, 0.4);
 }
 
 .dialog h2 {
@@ -330,25 +368,7 @@ dt {
   padding: 0 8px;
 }
 
-/* 곡 정보와 점수 */
-
-.facts {
-  display: flex;
-  justify-content: space-between;
-  margin: 20px 0 24px;
-}
-
-.facts dd {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.facts small {
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 400;
-}
+/* 점수 */
 
 .score {
   font-size: 52px;
@@ -367,24 +387,6 @@ dt {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-}
-
-/* 배지 */
-
-.badge {
-  padding: 4px 10px;
-  border-radius: 2px;
-  background: var(--badge);
-  color: var(--text);
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.badge-strong {
-  background: var(--accent);
-  color: var(--bg);
 }
 
 @media (max-width: 1080px) {

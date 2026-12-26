@@ -20,6 +20,10 @@ export function formatMegabytes(bytes: number) {
   return `${Math.max(0.1, bytes / 1_000_000).toFixed(1)} MB`;
 }
 
+export function formatCount(count: number) {
+  return String(count).padStart(2, "0");
+}
+
 export function formatIndex(index: number) {
-  return String(index + 1).padStart(2, "0");
+  return formatCount(index + 1);
 }
