@@ -4,12 +4,15 @@ import type { NoteThickness } from "../game/render/playfield";
 import { readJson, writeJson } from "../utils/storage";
 
 const STORAGE_KEY = "rhythm-gt:settings:v1";
+/** 저장한 객체의 버전. 기본 볼륨이 80%이던 때의 저장값에는 없다. */
+const STORED_VERSION = 2;
+const OLD_DEFAULT_VOLUME = 80;
 
 export const SPEED = { min: 1, max: 3, step: 0.25, initial: 2 } as const;
 export const OFFSET = { min: -100, max: 100, step: 10, initial: 0 } as const;
 /** 화면 위에서 판정선까지의 거리(화면 높이의 %) */
 export const JUDGE_LINE = { min: 58, max: 80, step: 1, initial: 70 } as const;
-export const VOLUME = { min: 0, max: 100, step: 5, initial: 80 } as const;
+export const VOLUME = { min: 0, max: 100, step: 5, initial: 50 } as const;
 /** 플레이 배경 이미지를 덮는 어둡기(%). 최댓값이면 배경 이미지를 끈다. */
 export const BACKGROUND_DIM = { min: 50, max: 100, step: 5, initial: 75 } as const;
 
@@ -82,9 +85,23 @@ function parseLanePosition(value: unknown): LanePosition {
   return value === "left" || value === "right" ? value : "center";
 }
 
+type StoredSettings = Partial<Record<keyof Settings | "version", unknown>>;
+
+/**
+ * 버전이 없는 저장값의 볼륨이 옛 기본값이면 새 기본값으로 한 번만 낮춘다.
+ * 볼륨과 버전을 한 번에 써서, 그 뒤에 고른 80%는 다시 낮추지 않는다. 쓰지 못하면 다음에 다시 시도한다.
+ */
+function readStored(): StoredSettings | null {
+  const stored = readJson(STORAGE_KEY) as StoredSettings | null;
+  if (stored?.volume !== OLD_DEFAULT_VOLUME || stored.version !== undefined) return stored;
+  const lowered = { ...stored, volume: VOLUME.initial, version: STORED_VERSION };
+  writeJson(STORAGE_KEY, lowered);
+  return lowered;
+}
+
 /** 저장된 값이 없거나 잘못된 항목은 기본값으로 채운다. */
 function loadSettings(): Settings {
-  const stored = readJson(STORAGE_KEY) as Partial<Record<keyof Settings, unknown>> | null;
+  const stored = readStored();
   return {
     speed: snap(stored?.speed, SPEED),
     offsetMs: snapOffset(stored?.offsetMs),
@@ -119,6 +136,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
       backgroundDim,
     } = get();
     writeJson(STORAGE_KEY, {
+      version: STORED_VERSION,
       speed,
       offsetMs,
       judgeLinePercent,
