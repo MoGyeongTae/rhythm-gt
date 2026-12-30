@@ -9,7 +9,7 @@ export const SPEED = { min: 1, max: 3, step: 0.25, initial: 2 } as const;
 export const OFFSET = { min: -100, max: 100, step: 10, initial: 0 } as const;
 /** 화면 위에서 판정선까지의 거리(화면 높이의 %) */
 export const JUDGE_LINE = { min: 58, max: 80, step: 1, initial: 70 } as const;
-export const VOLUME = { min: 0, max: 100, step: 5, initial: 80 } as const;
+export const VOLUME = { min: 0, max: 100, step: 5, initial: 50 } as const;
 /** 플레이 배경 이미지를 덮는 어둡기(%). 최댓값이면 배경 이미지를 끈다. */
 export const BACKGROUND_DIM = { min: 50, max: 100, step: 5, initial: 75 } as const;
 
